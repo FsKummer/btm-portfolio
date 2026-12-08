@@ -195,7 +195,7 @@ function App() {
               </span>
               <span className="vent" aria-hidden="true" />
               <span>
-                1 PLAYER <em>/</em> 5 MIN RUN
+                1 PLAYER <em>/</em> 7 MIN RUN
               </span>
             </div>
           </div>

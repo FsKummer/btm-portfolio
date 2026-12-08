@@ -1,5 +1,5 @@
-import { Combat } from '../core/combat'
-import { fighters } from '../data/cabinet'
+import { Combat, RUN_SECONDS } from '../core/combat'
+import { enemies, fighters } from '../data/cabinet'
 import { audio } from '../systems/audio'
 import type { Track } from '../systems/audio'
 
@@ -22,10 +22,10 @@ function readSave(): Save {
 }
 const saved = readSave()
 audio.setMuted(saved.muted)
-const tracks: Track[] = ['voltage-run', 'rustwater', 'kernel-panic']
+const tracks: Track[] = ['voltage-run', 'rustwater', 'switchyard', 'kernel-panic']
 const firstHud = {
   score: 0,
-  seconds: 300,
+  seconds: RUN_SECONDS,
   hp: 100,
   maxHp: 100,
   stage: 0,
@@ -33,6 +33,7 @@ const firstHud = {
   combo: 0,
   bossHp: 0,
   bossMax: 0,
+  bossName: '',
   wave: 0,
   gate: false,
   notice: true,
@@ -131,6 +132,7 @@ export const cabinet = {
         combo: run.comboTime > 0 ? run.combo : 0,
         bossHp: boss?.hp ?? 0,
         bossMax: boss?.maxHp ?? 0,
+        bossName: boss ? enemies[boss.kind].name : '',
         wave: run.wave,
         gate: run.gate,
         notice: run.noticeTime > 0,

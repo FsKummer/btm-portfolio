@@ -1,17 +1,19 @@
 import Phaser from 'phaser'
-import { combatTime, VIEW_H, VIEW_W } from '../core/combat'
+import { combatTime, isCharge, VIEW_H, VIEW_W } from '../core/combat'
 import type { Actor, Combat, Effect, Enemy } from '../core/combat'
-import { enemies } from '../data/cabinet'
+import { enemies, isBoss } from '../data/cabinet'
 import { cabinet } from '../store/cabinet'
 import { controls } from '../systems/input'
 import { audio } from '../systems/audio'
-import { enemyPose, fighterPose, streetTexture } from '../systems/fighterAnimation'
+import { enemyPose, fighterPose, originalFoe } from '../systems/fighterAnimation'
 
 export class StreetScene extends Phaser.Scene {
   private bg!: Phaser.GameObjects.Image
+  private backgroundEnd!: Phaser.GameObjects.Image
   private floor!: Phaser.GameObjects.Graphics
   private ink!: Phaser.GameObjects.Graphics
   private sweep!: Phaser.GameObjects.Text
+  private backupSign!: Phaser.GameObjects.Text
   private marker!: Phaser.GameObjects.Text
   private sprites = new Map<number, Phaser.GameObjects.Sprite>()
   private lastStage = -1
@@ -26,6 +28,7 @@ export class StreetScene extends Phaser.Scene {
   create() {
     this.lastStage = -1
     this.bg = this.add.image(0, 0, 'voltage-row').setOrigin(0).setDepth(-10)
+    this.backgroundEnd = this.add.image(0, 0, 'voltage-row-end').setOrigin(0).setDepth(-9)
     this.floor = this.add.graphics().setDepth(1)
     this.ink = this.add.graphics().setDepth(500)
     const style = {
@@ -40,6 +43,11 @@ export class StreetScene extends Phaser.Scene {
       .text(0, 0, 'JUMP!', { ...style, color: '#ff9674', fontSize: '9px' })
       .setOrigin(0.5, 1)
       .setDepth(510)
+    this.backupSign = this.add
+      .text(VIEW_W / 2, 66, 'BACKUP INBOUND', { ...style, color: '#ffc664', fontSize: '9px' })
+      .setOrigin(0.5)
+      .setDepth(510)
+      .setAlpha(0)
     controls.clear()
     cabinet.ready()
   }
@@ -62,11 +70,13 @@ export class StreetScene extends Phaser.Scene {
       return
     }
     if (this.lastStage !== run.stage) {
-      this.bg.setTexture(run.district.art).setDisplaySize(run.district.width, VIEW_H)
+      this.bg.setTexture(run.district.art)
+      this.backgroundEnd.setTexture(run.district.art + '-end')
       this.lastStage = run.stage
       cabinet.stageChanged()
     }
     this.bg.x = -Math.round(run.camera)
+    this.backgroundEnd.x = this.bg.x + run.district.width - this.backgroundEnd.width
     this.floor.clear()
     this.ink.clear()
     this.sweep.setVisible(false)
@@ -87,30 +97,27 @@ export class StreetScene extends Phaser.Scene {
 
   private drawActor(actor: Actor, run: Combat, foe?: Enemy) {
     const pose = foe ? enemyPose(foe, this.elapsed) : fighterPose(run)
-    const cast = pose.texture === streetTexture
     let sprite = this.sprites.get(actor.id)
     if (!sprite) {
       sprite = this.add.sprite(0, 0, pose.texture, pose.frame)
       this.sprites.set(actor.id, sprite)
     }
-    const boss = actor.kind === 'captain',
+    const boss = isBoss(actor.kind),
       mite = actor.kind === 'mite'
-    const scale = boss ? 1.05 : mite ? 0.84 : 0.79
-    const height = (boss ? 138 : mite ? 72 : 114) * scale
+    const scale = actor.kind === 'captain' ? 1.05 : actor.kind === 'marcos' ? 0.96 : mite ? 0.84 : 0.79
+    const height = (actor.kind === 'captain' ? 138 : actor.kind === 'marcos' ? 121 : mite ? 72 : 114) * scale
     const x = Math.round(actor.x - run.camera),
       y = Math.round(actor.y)
     const jump = foe ? 0 : run.jumpHeight
     const bob =
-      !foe || cast
+      !foe || foe.down > 0 || !originalFoe(foe.kind)
         ? 0
         : foe.walkDistance
           ? Math.abs(Math.sin((foe.walkDistance / enemies[foe.kind].speed) * 12)) * 2.6
           : Math.sin(this.elapsed * 4 + foe.id) * 0.75
     // Phaser mirrors around the frame center. Keep the fighter's ground anchor under the same world point.
-    const originX = (!foe || cast) && actor.face < 0 ? sprite.width - 92 : 92
-    const fall = foe?.hp === 0 ? 1 - foe.down / combatTime.knockdown : 0
-    const windup = !cast && foe?.windup
-    const lean = windup ? -0.09 * actor.face : actor.hurt > 0 ? -0.07 * actor.face : 0
+    const originX = actor.face < 0 ? sprite.width - 92 : 92
+    const windup = foe && originalFoe(foe.kind) && foe.windup > 0
     this.floor
       .fillStyle(0x0a0614, 0.55)
       .fillEllipse(x, y + 1, (boss ? 94 : mite ? 61 : 47) * (1 - jump / 170), boss ? 14 : 9)
@@ -118,6 +125,12 @@ export class StreetScene extends Phaser.Scene {
       this.floor.fillStyle(0xee5133, 0.27).fillEllipse(x, y, 274, 105)
       this.floor.lineStyle(2, 0xff9d5b, 0.9).strokeEllipse(x, y, 274, 105)
       this.sweep.setVisible(true).setPosition(x, y - height - 11)
+    } else if (foe?.windup && isCharge(foe)) {
+      const reach = foe.kind === 'marcos' ? 155 : 120
+      const end = x + foe.face * reach
+      this.floor.fillStyle(0xff903c, 0.24).fillRect(Math.min(x, end), y - 8, reach, 16)
+      this.floor.lineStyle(2, 0xffc464, 0.9).lineBetween(x, y, end, y)
+      this.floor.lineBetween(end - foe.face * 9, y - 5, end, y).lineBetween(end, y, end - foe.face * 9, y + 5)
     }
     sprite
       .setTexture(pose.texture, pose.frame)
@@ -125,16 +138,16 @@ export class StreetScene extends Phaser.Scene {
       .setFlipX(actor.face < 0)
       .setDepth(y + 10)
       .setScale(scale * (windup ? 1.04 : 1), scale * (windup ? 0.95 : 1))
-      .setPosition(x, Math.round(y - jump - bob - (cast ? 0 : fall * 4)))
-      .setRotation(cast ? 0 : lean + fall * actor.face * 0.8)
+      .setPosition(x, Math.round(y - jump - bob))
+      .setRotation(windup ? -0.09 * actor.face : 0)
       .setAlpha(
-        fall
-          ? Math.min(1, (1 - fall) * (cast ? 3 : 1))
+        foe?.hp === 0
+          ? Math.min(1, foe.down / 0.18)
           : !foe && run.invincible > 0.05 && actor.hurt > 0 && Math.sin(this.elapsed * 54) > 0.2
             ? 0.55
             : 1,
       )
-    if (foe && foe.hp > 0 && foe.hp < foe.maxHp && !boss) {
+    if (foe && !foe.down && foe.hp > 0 && foe.hp < foe.maxHp && !boss) {
       this.ink.fillStyle(0x201223).fillRect(x - 15, y - height - 5, 30, 3)
       this.ink.fillStyle(0xff8869).fillRect(x - 14, y - height - 4, Math.ceil((28 * foe.hp) / foe.maxHp), 1)
     }
@@ -160,7 +173,7 @@ export class StreetScene extends Phaser.Scene {
   }
 
   private weather(run: Combat) {
-    if (this.reduced || run.stage === 2) return
+    if (this.reduced || run.district.art === 'mainframe') return
     this.ink.lineStyle(1, 0xafc5fa, 0.18)
     for (let i = 0; i < 18; i++) {
       const x = (((i * 97 - run.camera * 0.32 - this.elapsed * 44) % VIEW_W) + VIEW_W) % VIEW_W
@@ -172,6 +185,11 @@ export class StreetScene extends Phaser.Scene {
   private effect(e: Effect, run: Combat) {
     if (e.type === 'stage') {
       this.cameras.main.fadeIn(280, 15, 11, 26)
+      return
+    }
+    if (e.type === 'backup') {
+      this.backupSign.setAlpha(1)
+      this.tweens.add({ targets: this.backupSign, alpha: 0, delay: 850, duration: 220 })
       return
     }
     if (e.type === 'wave' || e.type === 'win' || e.type === 'lose') return

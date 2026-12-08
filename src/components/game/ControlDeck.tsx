@@ -10,9 +10,9 @@ const binds = {
 }
 const moves = ['Move', 'Strike', 'Jump', 'Special']
 const tips = {
-  keyboard: ['or arrow keys', 'hold for combo', 'airborne dodge', 'area attack'],
-  gamepad: ['or left stick', 'hold for combo', 'airborne dodge', 'area attack'],
-  touch: ['slide to move', 'hold for combo', 'airborne dodge', 'area attack'],
+  keyboard: ['or arrow keys', 'hold for combo', 'then J to kick', 'area attack'],
+  gamepad: ['or left stick', 'hold for combo', 'then Strike to kick', 'area attack'],
+  touch: ['slide to move', 'hold for combo', 'then HIT to kick', 'area attack'],
 }
 export function ControlDeck({ device, compact = false }: { device: Device; compact?: boolean }) {
   const [chosen, setChosen] = useState<Device>()

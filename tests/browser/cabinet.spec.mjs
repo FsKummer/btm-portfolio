@@ -45,8 +45,10 @@ async function touchDriver(page) {
     const points = (m) => [...m].map(([id, point]) => ({ id, ...point }))
     for (const id of live.keys()) {
       if (!next.has(id)) {
+        const point = live.get(id)
         live.delete(id)
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: points(live) })
+        // Chromium releases the listed contact. The other fingers keep holding the pad and HIT.
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...point }] })
       }
     }
     for (const [id, p] of next) {
@@ -95,6 +97,7 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   if (mode === 'gamepad') await installPad(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Bitrot Brawl' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Download résumé' })).toHaveCount(0)
@@ -115,6 +118,7 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   await expect(page.getByRole('meter', { name: 'Health' })).toBeVisible({ timeout: 30_000 })
   const fighter = guest ? 'Roxy' : { touch: 'Brick', gamepad: 'Volt', keyboard: 'Fuse' }[mode]
   await expect(page.locator('.health-name')).toContainText(fighter)
+  await expect(page.locator('.time-hud')).toContainText(/7:00|6:5\d/)
   if (!guest) await checkWalkArtwork(page, fighter)
   if (mode === 'gamepad') await padPress(page, 9)
   else if (mode === 'touch') await page.getByRole('button', { name: 'Pause game' }).tap()
@@ -128,22 +132,25 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   else await page.keyboard.press('Escape')
   const driveTouch = mode === 'touch' ? await touchDriver(page) : null
   if (mode === 'keyboard') await page.keyboard.down('j')
+  await page.clock.pauseAt(await page.evaluate(() => new Date(Date.now() + 150)))
   let moved = false,
     tick = 0,
-    sawBoss = false
+    lastClock = ''
   const stages = new Set(),
-    started = Date.now()
-  while (Date.now() - started < 200_000) {
+    bosses = new Set()
+  while (tick * 0.2 < 420) {
     const screen = await page.evaluate(() => ({
       district: document.querySelector('.bezel span')?.textContent,
       walk: !!document.querySelector('.go,.district-intro'),
-      boss: !!document.querySelector('.boss-meter'),
+      boss: document.querySelector('.boss-meter span')?.textContent?.trim(),
+      clock: document.querySelector('.time-hud')?.textContent,
       won: !!document.querySelector('.won'),
       lost: !!document.querySelector('.lost'),
     }))
     if (screen.won || screen.lost) break
     stages.add(screen.district)
-    if (screen.boss) sawBoss = true
+    if (screen.boss) bosses.add(screen.boss)
+    lastClock = screen.clock
     const jump = tick % 5 === 2,
       special = tick % 7 === 3
     if (driveTouch) await driveTouch(screen.walk, jump, special)
@@ -159,7 +166,7 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     }
     moved = screen.walk
     tick++
-    await page.waitForTimeout(200)
+    await page.clock.runFor(200)
   }
   if (driveTouch) await driveTouch(false, false, false, false)
   if (mode === 'gamepad') await setPad(page, [])
@@ -168,8 +175,8 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     await page.keyboard.up('ArrowRight')
   }
   await expect(page.getByRole('heading', { name: 'CITY SAVED!' })).toBeVisible()
-  expect([...stages]).toEqual(['Voltage Row', 'Rustwater Docks', 'The Mainframe'])
-  expect(sawBoss).toBe(true)
+  expect([...stages]).toEqual(['Voltage Row', 'Rustwater Docks', 'Switchyard Nine', 'The Mainframe'])
+  expect([...bosses]).toEqual(['Foreman Marcos', 'Captain Crashtooth'])
   const resume = page.getByRole('link', { name: 'Download résumé' })
   const pdf = await page.request.get(await resume.getAttribute('href'))
   expect(pdf.ok()).toBeTruthy()
@@ -183,9 +190,10 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     'https://linkedin.com/in/felipe-kummer-dev',
   )
   await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/FsKummer')
+  await page.clock.resume()
   await page.reload()
   await page.getByRole('button', { name: 'Open portfolio vault' }).click()
   await expect(resume).toBeVisible()
   expect(errors).toEqual([])
-  console.log(mode + ' clear in ' + Math.round((Date.now() - started) / 1000) + ' seconds')
+  console.log(fighter + ' cleared the four districts with ' + lastClock + ' on the game clock')
 })

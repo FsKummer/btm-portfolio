@@ -171,7 +171,7 @@ export function Arena({ state }: { state: State }) {
             <div className="boss-meter">
               <span>
                 <Icon name="skull" />
-                Captain Crashtooth
+                {h.bossName}
               </span>
               <i>
                 <b style={{ width: (h.bossHp / h.bossMax) * 100 + '%' }} />
@@ -236,7 +236,7 @@ export function Result({ state }: { state: State }) {
               District 0{state.hud.stage + 1} · {districts[state.hud.stage].name}
               <br />
               {state.hud.seconds === 0
-                ? 'Start a fresh five-minute run.'
+                ? 'Start a fresh seven-minute run.'
                 : 'Retry from the start of this district with full health.'}
             </p>
             <div className="menu-actions">
@@ -278,13 +278,13 @@ export function Overlay({ state }: { state: State }) {
         {help ? (
           <>
             <p>
-              Fight through three districts in five minutes. Beat Captain Crashtooth to unlock Felipe’s résumé and
-              contact info.
+              You have seven minutes to cross four districts. Get past Foreman Marcos at the docks and beat Captain
+              Crashtooth to unlock Felipe’s résumé and contact info.
             </p>
             <ControlDeck device={state.device} compact />
             <p>
-              Line up with enemies and hold Strike for a combo. Jump over the captain’s warning ring. Your Special
-              recharges after each use.
+              Hold Strike for a combo. Press Strike during a jump to kick enemies off their feet. Change lanes to
+              dodge a charge, and jump when a boss marks the pavement with a ring.
             </p>
             <button data-nav data-default className="arcade-button primary" onClick={() => cabinet.dialog(null)}>
               Got it <Icon name="arrow" />

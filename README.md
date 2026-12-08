@@ -4,9 +4,9 @@
 
 ![The Bitrot Brawl arcade cabinet, with Captain Crashtooth looming over Neon Harbor](docs/cabinet.webp)
 
-Neon Harbor, 199X. Captain Crashtooth, a giant pirate cockroach, has hijacked the city's mainframe. Pick Fuse, Volt, Brick, or Roxy. Take on REX in Voltage Row and Bruiser at Rustwater Docks, then face the captain in the computer core. Victory opens Felipe Kummer's portfolio vault with his résumé, email, LinkedIn, and GitHub.
+Neon Harbor, 199X. Captain Crashtooth, a giant pirate cockroach, has hijacked the city's mainframe. Pick Fuse, Volt, Brick, or Roxy. Fight through Voltage Row, break Foreman Marcos’s blockade at Rustwater Docks, and cross Switchyard Nine to reach the captain in the computer core. Victory opens Felipe Kummer's portfolio vault with his résumé, email, LinkedIn, and GitHub.
 
-A credit gives you five minutes of active play. Each fighter has a different speed, health pool, and attack power. Clear the enemies in your lane and follow the **GO** arrow to advance. A knockout lets you retry the current district. The unlock, best score, and sound preference are saved in the browser.
+A credit gives you seven minutes of active play across four districts and 19 encounters. Each fighter has a different speed, health pool, and attack power. Rebel can reach you with a long side kick. Switch and Foreman Marcos mark their lane before charging. Change lanes to dodge the charge or jump over a boss’s ground slam. When **BACKUP INBOUND** appears, watch both ends of the street. Clear each encounter and follow **GO** to advance. A knockout lets you retry the current district. The unlock, best score, and sound preference are saved in the browser.
 
 ## Controls
 
@@ -15,6 +15,7 @@ A credit gives you five minutes of active play. Each fighter has a different spe
 | Move and change lanes | Arrow keys or WASD | Left stick or D-pad | Slide the directional pad |
 | Strike or chain a combo | Hold J | Hold X / west face button | Hold HIT |
 | Jump and dodge | K or Space | A / south face button | JUMP |
+| Air kick and knock down enemies | Jump, then J | A, then X | JUMP, then HIT |
 | Area special | L | B / east face button | SP |
 | Pause or resume | Esc or P | Start | Pause button |
 
@@ -50,11 +51,13 @@ The title screen loads first. Phaser and the combat assets load when the player 
 
 ## Art and music
 
-The marquee, wordmark, original cast, Roxy’s character-select portrait, and three district backdrops were created for this game with ImageGen. Fuse, Volt, and Brick use the twelve-beat walk cycle from the Street Brawler packs as a reference, with new drawings for the weight transfer and passing step. [Art prompts](scripts/art-prompts.json)
+The marquee, wordmark, cast illustrations, and four districts were drawn for Bitrot Brawl with ImageGen. The fighters share the original heroes’ ink outlines, modeled clothing and ground scale. The Street Brawler and Jump Kit poses provided the timing for the grounded walks, takeoffs, aerial kicks and knockdowns. [Art prompts](scripts/art-prompts.json)
 
-Pozac created the guest character artwork and animations. Roxy is playable, while REX and Bruiser fight for the captain. The game includes a combined atlas of the moves used in play. You can rebuild it from the three original downloads with `uv run scripts/pack-street-cast.py ~/Downloads`. [Roxy](https://pozac.itch.io/street-brawler-roxy) · [Urban REX](https://pozac.itch.io/street-brawler-urban-rex-2d-beat-em-up-character-pack) · [Bruiser](https://pozac.itch.io/street-brawler-bruiser-2d-beat-em-up-character-pack)
+Pozac created the six Street Brawler character designs and source animations. Roxy is playable. REX, Bruiser, Rebel, Switch (adapted from Axel), and Foreman Marcos fight for the captain. [Roxy](https://pozac.itch.io/street-brawler-roxy) · [Urban REX](https://pozac.itch.io/street-brawler-urban-rex-2d-beat-em-up-character-pack) · [Bruiser](https://pozac.itch.io/street-brawler-bruiser-2d-beat-em-up-character-pack) · [Rebel](https://pozac.itch.io/street-brawler-rebel-2d-beat-em-up-character-pack) · [Axel](https://pozac.itch.io/street-brawler-axel-2d-beat-em-up-character-pack) · [Urban Marcos](https://pozac.itch.io/street-brawler-urban-marcos-2d-beat-em-up-character-pack)
 
-The five original music cues use FM leads, bass, chord stabs, arpeggios, and synthesized drums. The music renderer contains the note patterns for every cue. To rebuild the MP3s, run `uv run scripts/compose.py`. Combat and menu sound effects are synthesized at runtime.
+The finished WebP sheets are in `public/assets/sprites/`. To pack a new set of painted PNG masters, run `uv run scripts/pack-street-cast.py /path/to/masters`. The packer takes six pairs of `<actor>-actions.png` and `<actor>-walk.png`, four `<hero>-air.png` sheets, `roxy-strikes.png`, `marcos-specials.png`, `original-strikes.png`, and `knockdowns.png`.
+
+The six original music cues include a 116 BPM synth track for Switchyard Nine. The music renderer contains the FM leads, bass, chord stabs, arpeggios, and drum patterns. To rebuild the MP3s, run `uv run scripts/compose.py`. Combat and menu sound effects are synthesized at runtime.
 
 ## Verification
 
@@ -66,4 +69,4 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser tests play through all three districts using keyboard events, simultaneous touch contacts, and an emulated standard controller. They check pause, the final boss, the résumé download, the contact links, and reopening the vault after a reload. Set `BRAWL_TEST_URL` to exercise an existing deployment.
+The browser tests play through all four districts using keyboard events, simultaneous touch contacts, and an emulated standard controller. They check pause, both boss encounters, the résumé download, the contact links, and reopening the vault after a reload. Set `BRAWL_TEST_URL` to exercise an existing deployment.

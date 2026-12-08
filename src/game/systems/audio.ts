@@ -1,4 +1,4 @@
-export type Track = 'insert-coin' | 'voltage-run' | 'rustwater' | 'kernel-panic' | 'city-restored'
+export type Track = 'insert-coin' | 'voltage-run' | 'rustwater' | 'switchyard' | 'kernel-panic' | 'city-restored'
 type Sound = 'select' | 'confirm' | 'swing' | 'hit' | 'hurt' | 'ko' | 'special' | 'jump' | 'slam' | 'win' | 'lose'
 
 class CabinetAudio {

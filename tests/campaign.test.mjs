@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Combat, RUN_SECONDS, VIEW_W, neutral } from '../src/game/core/combat.ts'
-import { fighters } from '../src/game/data/cabinet.ts'
+import { districts, fighters } from '../src/game/data/cabinet.ts'
 import { readPad } from '../src/game/systems/gamepad.ts'
 
 const beat = 1 / 60
@@ -22,15 +22,20 @@ function fight(run, stop) {
   return time
 }
 for (const f of fighters) {
-  test(f.name + ' can defeat every district and the boss within five minutes', () => {
+  test(f.name + ' can defeat the foreman and the captain within seven minutes', () => {
     const run = new Combat(f.id)
     const elapsed = fight(run, () => !!run.boss)
-    assert.equal(run.stage, 2)
+    assert.equal(run.stage, 1)
+    assert.equal(run.boss.kind, 'marcos')
     assert.equal(run.boss.hp, run.boss.maxHp)
+    assert.equal(run.outcome, 'playing')
+    const secondHalf = fight(run, () => run.boss?.kind === 'captain')
+    assert.equal(run.stage, districts.length - 1)
+    assert.equal(run.boss.kind, 'captain')
     assert.equal(run.outcome, 'playing')
     const bossTime = fight(run, () => false)
     assert.equal(run.outcome, 'won')
-    assert.ok(elapsed + bossTime < RUN_SECONDS)
+    assert.ok(elapsed + secondHalf + bossTime < RUN_SECONDS)
     assert.ok(run.score >= 2500)
   })
 }
@@ -59,9 +64,47 @@ test('a continue restores the district entry score, health and time', () => {
   assert.equal(run.foes.length, 0)
 })
 
-test('timeout ends the credit and allows a fresh five-minute run', () => {
+test('reinforcements flank the player and the same encounter stays locked until both crews fall', () => {
+  const run = new Combat('fuse')
+  run.wave = run.district.waves.findIndex((wave) => wave.backup)
+  const wave = run.district.waves[run.wave]
+  run.player.x = wave.at
+  run.player.hp -= 20
+  const hp = run.player.hp
+  run.step(beat, neutral)
+  const number = run.wave
+  assert.deepEqual(
+    run.foes.map((foe) => foe.kind),
+    wave.foes,
+  )
+  run.foes.forEach((foe) => {
+    foe.hp = 0
+  })
+  run.step(beat, neutral)
+  assert.equal(run.gate, true)
+  assert.equal(run.wave, number)
+  assert.equal(run.player.hp, hp)
+  assert.deepEqual(
+    run.foes.map((foe) => foe.kind),
+    wave.backup,
+  )
+  assert.ok(run.foes.some((foe) => foe.x < run.player.x) && run.foes.some((foe) => foe.x > run.player.x))
+  run.foes.forEach((foe) => {
+    foe.hp = 0
+  })
+  run.step(beat, neutral)
+  assert.equal(run.gate, false)
+  assert.equal(run.player.hp, hp + 7)
+  assert.deepEqual(
+    run.drainEffects().map((e) => e.type),
+    ['wave', 'backup'],
+  )
+})
+
+test('timeout ends the credit and allows a fresh seven-minute run', () => {
   const run = new Combat('volt')
-  for (let i = 0; i < 18010; i++) run.step(beat, neutral)
+  assert.equal(RUN_SECONDS, 420)
+  for (let i = 0; i < RUN_SECONDS / beat + 2; i++) run.step(beat, neutral)
   assert.equal(run.outcome, 'lost')
   assert.equal(run.reason, 'Time ran out')
   run.retry()

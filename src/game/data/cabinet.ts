@@ -1,6 +1,7 @@
 export type FighterId = 'fuse' | 'volt' | 'brick' | 'roxy'
-export type Foe = 'punk' | 'mite' | 'rex' | 'bruiser' | 'captain'
+export type Foe = 'punk' | 'mite' | 'rex' | 'bruiser' | 'rebel' | 'switch' | 'marcos' | 'captain'
 export type ActorKind = FighterId | Foe
+export const isBoss = (kind: ActorKind) => kind === 'marcos' || kind === 'captain'
 
 export const fighters = [
   {
@@ -13,7 +14,7 @@ export const fighters = [
     speed: 3,
     hp: 112,
     damage: 11,
-    pace: 140,
+    pace: 128,
     strikeRecovery: 0.36,
     special: 'Crossfire',
   },
@@ -27,7 +28,7 @@ export const fighters = [
     speed: 5,
     hp: 100,
     damage: 9,
-    pace: 170,
+    pace: 150,
     strikeRecovery: 0.29,
     special: 'Short Circuit',
   },
@@ -41,7 +42,7 @@ export const fighters = [
     speed: 2,
     hp: 136,
     damage: 15,
-    pace: 116,
+    pace: 106,
     strikeRecovery: 0.46,
     special: 'Pile Driver',
   },
@@ -55,7 +56,7 @@ export const fighters = [
     speed: 4,
     hp: 106,
     damage: 10,
-    pace: 148,
+    pace: 136,
     strikeRecovery: 0.32,
     special: 'Rapid Punches',
   },
@@ -66,40 +67,61 @@ export const enemies = {
   mite: { name: 'Glitch Mite', hp: 33, damage: 6, speed: 95, points: 150 },
   rex: { name: 'REX', hp: 41, damage: 7, speed: 78, points: 225 },
   bruiser: { name: 'Bruiser', hp: 55, damage: 9, speed: 63, points: 300 },
+  rebel: { name: 'Rebel', hp: 56, damage: 8, speed: 76, points: 300 },
+  switch: { name: 'Switch', hp: 47, damage: 6, speed: 86, points: 325 },
+  marcos: { name: 'Foreman Marcos', hp: 225, damage: 10, speed: 63, points: 1600 },
   captain: { name: 'Captain Crashtooth', hp: 285, damage: 14, speed: 64, points: 2500 },
 } as const
 
-type Wave = { at: number; foes: Foe[] }
+type Wave = { at: number; foes: Foe[]; backup?: Foe[] }
 type District = { name: string; art: string; width: number; waves: Wave[] }
 
 export const districts: District[] = [
   {
     name: 'Voltage Row',
     art: 'voltage-row',
-    width: 1400,
+    width: 2180,
     waves: [
       { at: 140, foes: ['punk', 'rex'] },
-      { at: 566, foes: ['mite', 'punk', 'mite'] },
-      { at: 1010, foes: ['rex', 'punk', 'mite'] },
+      { at: 525, foes: ['mite', 'punk', 'mite'] },
+      { at: 935, foes: ['rebel', 'rex'], backup: ['punk', 'mite'] },
+      { at: 1380, foes: ['punk', 'rebel', 'mite'] },
+      { at: 1820, foes: ['rex', 'bruiser', 'punk'], backup: ['rex', 'rebel'] },
     ],
   },
   {
     name: 'Rustwater Docks',
     art: 'rustwater-docks',
-    width: 1420,
+    width: 2260,
     waves: [
       { at: 150, foes: ['bruiser', 'mite', 'punk'] },
-      { at: 570, foes: ['rex', 'mite', 'punk'] },
-      { at: 1020, foes: ['mite', 'bruiser', 'mite', 'rex'] },
+      { at: 530, foes: ['switch', 'rex'], backup: ['mite', 'bruiser'] },
+      { at: 970, foes: ['rebel', 'mite', 'bruiser'] },
+      { at: 1400, foes: ['switch', 'rex', 'punk'], backup: ['rebel', 'bruiser', 'mite'] },
+      { at: 1850, foes: ['marcos'] },
+    ],
+  },
+  {
+    name: 'Switchyard Nine',
+    art: 'switchyard-nine',
+    width: 2320,
+    waves: [
+      { at: 160, foes: ['switch', 'rebel', 'mite'] },
+      { at: 580, foes: ['bruiser', 'rex', 'switch'], backup: ['switch', 'mite'] },
+      { at: 1010, foes: ['mite', 'mite', 'punk', 'rebel'] },
+      { at: 1460, foes: ['rebel', 'switch', 'rex'], backup: ['punk', 'bruiser'] },
+      { at: 1920, foes: ['bruiser', 'switch', 'rebel', 'mite'], backup: ['rebel', 'rex', 'switch'] },
     ],
   },
   {
     name: 'The Mainframe',
     art: 'mainframe',
-    width: 1040,
+    width: 1790,
     waves: [
       { at: 150, foes: ['bruiser', 'mite'] },
-      { at: 545, foes: ['captain'] },
+      { at: 545, foes: ['switch', 'rebel', 'rex'], backup: ['mite', 'bruiser'] },
+      { at: 960, foes: ['bruiser', 'mite', 'rebel'], backup: ['switch', 'rex', 'punk'] },
+      { at: 1400, foes: ['captain'] },
     ],
   },
 ]
