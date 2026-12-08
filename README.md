@@ -1,5 +1,7 @@
 # Bitrot Brawl
 
+**[Play the arcade game](https://bitrot-brawl.vercel.app)**
+
 ![The Bitrot Brawl arcade cabinet, with Captain Crashtooth looming over Neon Harbor](docs/cabinet.webp)
 
 Neon Harbor, 199X. Captain Crashtooth, a giant pirate cockroach, has hijacked the city's mainframe. Pick Fuse, Volt, or Brick. Brawl through Voltage Row and Rustwater Docks, then face the captain in the computer core. Victory opens Felipe Kummer's portfolio vault with his résumé, email, LinkedIn, and GitHub.
@@ -27,7 +29,7 @@ npm ci
 npm run dev
 ```
 
-`npm run build` produces the static site in `dist/`. Use `npm run preview` to play the production build locally. Vercel can build the repository with its Vite preset.
+`npm run build` produces the static site in `dist/`. Use `npm run preview` to play the production build locally. The Vercel project is `fskummers-projects/bitrot-brawl`, using the Vite preset and Node 24.
 
 ## Project layout
 
