@@ -31,6 +31,8 @@ npm run dev
 
 `npm run build` produces the static site in `dist/`. Use `npm run preview` to play the production build locally. The Vercel project is `fskummers-projects/bitrot-brawl`, using the Vite preset and Node 24.
 
+Pushing to `main` on GitHub triggers a Vercel production build. A successful build updates the live game.
+
 ## Project layout
 
 | Path | Contents |
