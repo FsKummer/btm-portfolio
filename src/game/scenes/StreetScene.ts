@@ -1,15 +1,15 @@
 import Phaser from 'phaser'
 import { combatTime, isCharge, VIEW_H, VIEW_W } from '../core/combat'
 import type { Actor, Combat, Effect, Enemy } from '../core/combat'
-import { enemies, isBoss } from '../data/cabinet'
+import { districtStarts, enemies, isBoss } from '../data/cabinet'
 import { cabinet } from '../store/cabinet'
 import { controls } from '../systems/input'
 import { audio } from '../systems/audio'
 import { enemyPose, fighterPose, originalFoe } from '../systems/fighterAnimation'
-import { createStreetBackdrop } from './streetBackdrop'
 
 export class StreetScene extends Phaser.Scene {
-  private backdrop!: Phaser.GameObjects.Container
+  private backdrop!: Phaser.GameObjects.Image
+  private curtain!: Phaser.GameObjects.Rectangle
   private floor!: Phaser.GameObjects.Graphics
   private ink!: Phaser.GameObjects.Graphics
   private sweep!: Phaser.GameObjects.Text
@@ -26,8 +26,12 @@ export class StreetScene extends Phaser.Scene {
   }
 
   create() {
+    const run = cabinet.run
+    if (!run) return
     this.lastStage = -1
-    this.backdrop = createStreetBackdrop(this)
+    this.backdrop = this.add.image(districtStarts[run.stage] - Math.round(run.camera), 0, run.district.art)
+      .setOrigin(0).setDepth(-10)
+    this.curtain = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x100e17).setOrigin(0).setDepth(600).setAlpha(0)
     this.floor = this.add.graphics().setDepth(1)
     this.ink = this.add.graphics().setDepth(500)
     const style = {
@@ -70,9 +74,11 @@ export class StreetScene extends Phaser.Scene {
     }
     if (this.lastStage !== run.stage) {
       this.lastStage = run.stage
+      this.backdrop.setTexture(run.district.art)
       cabinet.stageChanged()
     }
-    this.backdrop.x = -Math.round(run.camera)
+    this.backdrop.x = districtStarts[run.stage] - Math.round(run.camera)
+    this.curtain.setAlpha(run.districtFade)
     this.floor.clear()
     this.ink.clear()
     this.sweep.setVisible(false)

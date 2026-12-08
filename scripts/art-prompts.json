@@ -1,4 +1,11 @@
 {
+  "streetJunctions": {
+    "direction": "Retouch the middle of an existing playfield at a locked camera position. Match the outer quarters, skyline, curb height, rain reflections and the scale of the original pixel art. Keep architecture opaque, give props a visible footing and leave the walking lane open.",
+    "voltage-row": "Finish the brick side wall of the shop and its service doorway. Park one complete red scooter with two wheels on the continuous sidewalk.",
+    "rustwater-docks": "Preserve the double-headed harbor lamp, its base and the ship behind it. Rebuild the corrugated shed with a projecting eave, a narrow left return wall, a full-height corner post and a foundation. Leave space between the fixture and the building.",
+    "switchyard-nine": "Connect the yellow waterfront railing to a gated chain-link substation enclosure at a bolted post. Keep the transformers inside and carry the quay pavement along the fence.",
+    "mainframe": "Join the service door bay to the core with a solid structural column, supported catwalk and copper conduits with visible elbows. Continue the grated floor across both bays."
+  },
   "roxySelect": {
     "references": [
       "Roxy idle pose from the Street Brawler Roxy pack",

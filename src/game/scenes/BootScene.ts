@@ -16,9 +16,7 @@ export class BootScene extends Phaser.Scene {
       cabinet.failLoad()
     })
     for (const district of districts) {
-      for (const key of [district.art, district.art + '-end']) {
-        this.load.image(key, '/assets/stages/' + key + '.webp')
-      }
+      this.load.image(district.art, '/assets/stages/' + district.art + '-street.webp')
     }
     const fighter = run.fighter.id
     const keys = [...Object.keys(enemies), 'knockdowns', fighter, fighter + '-moves']

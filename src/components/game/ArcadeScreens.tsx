@@ -156,9 +156,9 @@ export function Arena({ state }: { state: State }) {
               <b>{districts[h.stage].name}</b>
             </div>
           )}
-          {!h.notice && !h.gate && (
+          {!h.notice && !h.gate && !h.crossing && (
             <div className="go">
-              GO <Icon name="arrow" />
+              {h.wave === districts[h.stage].waves.length ? districts[h.stage].exit : 'GO'} <Icon name="arrow" />
             </div>
           )}
           {h.combo > 1 && (

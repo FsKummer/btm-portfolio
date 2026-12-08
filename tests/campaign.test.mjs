@@ -73,23 +73,48 @@ test('clearing a fight at either edge holds the view until the fighter walks', (
   }
 })
 
-test('each district crossing preserves screen position, lane and a jump in progress', () => {
+test('each district exit holds its own scenery until the camera cuts under a fully opaque fade', () => {
   for (let stage = 0; stage < districts.length - 1; stage++) {
     const run = new Combat('volt')
     run.stage = stage
     run.wave = run.district.waves.length
-    run.player.x = districtStarts[stage + 1] + 76
+    const end = districtStarts[stage] + run.district.width
+    run.camera = end - VIEW_W
+    run.player.x = end - 35
     run.player.y = 229
-    run.camera = run.player.x - 220
     run.step(beat, { ...neutral, jump: true })
-    for (let i = 0; i < 10; i++) run.step(beat, neutral)
-    const { x, y } = run.player, camera = run.camera, airborne = run.jumpTime
-    run.step(beat, { ...neutral, x: 1 })
+    for (let i = 0; i < 8 && !run.crossing; i++) run.step(beat, { ...neutral, x: 1 })
+    assert.ok(run.crossing)
+    const departureX = run.player.x, time = run.remaining, airborne = run.jumpTime
+    let swaps = 0, sawFadeOut = false, sawFadeIn = false
+    for (let i = 0; i < 80 && run.crossing; i++) {
+      const before = run.stage, opacity = run.districtFade
+      run.step(beat, { ...neutral, x: 1, y: 1, special: true })
+      if (run.stage !== before) {
+        assert.equal(opacity, 1)
+        assert.equal(run.districtFade, 1)
+        swaps++
+      }
+      if (run.stage === stage) {
+        sawFadeOut ||= run.districtFade > 0 && run.districtFade < 1
+        assert.equal(run.camera, end - VIEW_W)
+        assert.equal(run.player.x, departureX)
+      } else {
+        sawFadeIn ||= run.districtFade > 0 && run.districtFade < 1
+        assert.equal(run.camera, districtStarts[stage + 1])
+        assert.equal(run.player.x - run.camera, 78)
+      }
+      assert.equal(run.remaining, time)
+      assert.equal(run.player.y, 229)
+      assert.equal(run.jumpTime, airborne)
+    }
+    assert.ok(sawFadeOut && sawFadeIn)
+    assert.equal(swaps, 1)
     assert.equal(run.stage, stage + 1)
-    assert.ok(Math.abs(run.player.x - x - run.fighter.pace * beat) < 0.00001)
-    assert.ok(Math.abs(run.player.x - run.camera - (x - camera)) < 1)
-    assert.equal(run.player.y, y)
-    assert.equal(run.jumpTime, airborne - beat)
+    assert.equal(run.districtFade, 0)
+    assert.equal(run.crossing, false)
+    run.step(beat, { ...neutral, x: 1 })
+    assert.ok(run.player.x > run.camera + 78)
   }
 })
 

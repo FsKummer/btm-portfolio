@@ -92,6 +92,31 @@ async function checkWalkArtwork(page, fighter) {
   expect(result).toEqual({ frames: 12, counts: Array(8).fill(2) })
 }
 
+async function watchDistrictExits(page) {
+  await page.evaluate(() => {
+    const canvas = document.querySelector('.game-canvas canvas')
+    const ctx = canvas.getContext('2d')
+    window.coveredExits = []
+    let departing = ''
+    function frame() {
+      if (!canvas.isConnected) return
+      const sign = document.querySelector('.go')?.textContent.trim()
+      if (sign && sign !== 'GO') departing = sign
+      if (departing && !sign) {
+        // The stage swap should have a fully covered frame across the playfield.
+        const row = ctx.getImageData(0, 80, canvas.width, 1).data
+        const dark = row[3] === 255 && Math.max(row[0], row[1], row[2]) < 40
+        if (dark && row.every((value, i) => value === row[i % 4])) {
+          window.coveredExits.push(departing)
+          departing = ''
+        }
+      }
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  })
+}
+
 test('finish the campaign through the cabinet controls and reopen the earned vault', async ({ page }, info) => {
   const guest = info.project.name === 'roxy-keyboard'
   const mode = guest ? 'keyboard' : info.project.name,
@@ -135,6 +160,7 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   await expect(page.locator('.time-hud')).toContainText(/7:00|6:5\d/)
   if (!guest) await checkWalkArtwork(page, fighter)
   if (checkAudio) {
+    await watchDistrictExits(page)
     const level = () => page.evaluate(() => window.cabinetAudioTest.peak())
     await expect.poll(level).toBeGreaterThan(0.005)
     await page.getByRole('button', { name: 'Mute sound' }).click()
@@ -208,6 +234,7 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   expect([...stages]).toEqual(['Voltage Row', 'Rustwater Docks', 'Switchyard Nine', 'The Mainframe'])
   expect([...bosses]).toEqual(['Foreman Marcos', 'Captain Crashtooth'])
   if (checkAudio) {
+    expect(await page.evaluate(() => window.coveredExits)).toEqual(['Dock road', 'Rail spur', 'Core access'])
     await expect
       .poll(() => page.evaluate(() => window.cabinetAudioTest.tracks))
       .toEqual([

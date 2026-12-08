@@ -86,13 +86,14 @@ export const enemies = {
 } as const
 
 type Wave = { at: number; foes: Foe[]; backup?: Foe[] }
-type District = { name: string; art: string; width: number; waves: Wave[] }
+type District = { name: string; art: string; width: number; exit?: string; waves: Wave[] }
 
 export const districts: District[] = [
   {
     name: 'Voltage Row',
     art: 'voltage-row',
     width: 2180,
+    exit: 'Dock road',
     waves: [
       { at: 140, foes: ['punk', 'rex'] },
       { at: 525, foes: ['mite', 'punk', 'mite'] },
@@ -105,6 +106,7 @@ export const districts: District[] = [
     name: 'Rustwater Docks',
     art: 'rustwater-docks',
     width: 2260,
+    exit: 'Rail spur',
     waves: [
       { at: 150, foes: ['bruiser', 'mite', 'punk'] },
       { at: 530, foes: ['switch', 'rex'], backup: ['mite', 'bruiser'] },
@@ -117,6 +119,7 @@ export const districts: District[] = [
     name: 'Switchyard Nine',
     art: 'switchyard-nine',
     width: 2320,
+    exit: 'Core access',
     waves: [
       { at: 160, foes: ['switch', 'rebel', 'mite'] },
       { at: 580, foes: ['bruiser', 'rex', 'switch'], backup: ['switch', 'mite'] },
@@ -138,13 +141,10 @@ export const districts: District[] = [
   },
 ]
 
-// Adjacent paintings share this strip of pavement in world space.
-export const DISTRICT_OVERLAP = 96
 export const districtStarts = [0]
 for (let i = 1; i < districts.length; i++) {
-  districtStarts.push(districtStarts[i - 1] + districts[i - 1].width - DISTRICT_OVERLAP)
+  districtStarts.push(districtStarts[i - 1] + districts[i - 1].width)
 }
-export const streetEnd = districtStarts[districts.length - 1] + districts[districts.length - 1].width
 
 export const portfolio = {
   name: 'Felipe Kummer',

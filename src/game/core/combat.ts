@@ -1,4 +1,4 @@
-import { districts, districtStarts, enemies, fighters, isBoss, streetEnd, strideLength } from '../data/cabinet.ts'
+import { districts, districtStarts, enemies, fighters, isBoss, strideLength } from '../data/cabinet.ts'
 import type { ActorKind, FighterId, Foe } from '../data/cabinet.ts'
 
 export const VIEW_W = 640
@@ -8,6 +8,9 @@ export const LANE_BOTTOM = 302
 const LANE_Y_SCALE = 0.75
 const ENTRY_X = 78
 const CAMERA_ANCHOR = 220
+const DISTRICT_FADE = 0.28
+const DISTRICT_HOLD = 0.20
+const CROSSING_TIME = 2 * DISTRICT_FADE + DISTRICT_HOLD
 export const RUN_SECONDS = 7 * 60
 export const SPECIAL_RECHARGE = 4.5
 export const combatTime = {
@@ -121,6 +124,7 @@ export class Combat {
   private pendingStrike = false
   private backup: Foe[] | undefined
   private checkpoint = { score: 0, remaining: RUN_SECONDS }
+  private crossingTime = 0
 
   constructor(id: FighterId) {
     this.fighter = fighters.find((f) => f.id === id) ?? fighters[0]
@@ -139,6 +143,12 @@ export class Combat {
 
   get district() {
     return districts[this.stage]
+  }
+  get crossing() {
+    return this.crossingTime > 0
+  }
+  get districtFade() {
+    return Math.min(1, this.crossingTime / DISTRICT_FADE, (CROSSING_TIME - this.crossingTime) / DISTRICT_FADE)
   }
   get jumpHeight() {
     const flight = clamp(
@@ -171,6 +181,20 @@ export class Combat {
   step(seconds: number, input: Controls) {
     if (this.outcome !== 'playing' || seconds <= 0) return
     const dt = Math.min(seconds, 0.05)
+    if (this.crossing) {
+      const before = this.crossingTime
+      this.crossingTime = Math.max(0, before - dt)
+      if (before > CROSSING_TIME / 2 && this.crossingTime <= CROSSING_TIME / 2) {
+        this.stage++
+        this.camera = districtStarts[this.stage]
+        this.player.x = this.camera + ENTRY_X
+        this.checkpoint = { score: this.score, remaining: this.remaining }
+        this.startDistrict()
+      }
+      this.lastJump = input.jump
+      this.lastSpecial = input.special
+      return
+    }
     this.remaining = Math.max(0, this.remaining - dt)
     if (this.remaining <= 0) {
       this.finish('lost', 'Time ran out')
@@ -205,7 +229,7 @@ export class Combat {
     const length = Math.max(1, Math.hypot(input.x, input.y))
     const pace = this.fighter.pace * (this.swingTime > 0 && !this.jumpTime ? 0.45 : 1)
     const left = this.gate ? this.camera + 16 : districtStarts[this.stage] + 14
-    const right = this.gate ? this.camera + VIEW_W - 16 : streetEnd - 14
+    const right = this.gate ? this.camera + VIEW_W - 16 : districtStarts[this.stage] + this.district.width - 14
     const nextX = clamp(this.player.x + (input.x / length) * pace * dt, left, right)
     const nextY = clamp(this.player.y + (input.y / length) * pace * LANE_Y_SCALE * dt, LANE_TOP, LANE_BOTTOM)
     // Undo the lane's vertical foreshortening to measure travel along the ground.
@@ -264,10 +288,9 @@ export class Combat {
 
   private scrollStreet(travelX: number) {
     const start = districtStarts[this.stage]
-    const nextStart = districtStarts[this.stage + 1]
     const wave = this.district.waves[this.wave]
     const end = start + this.district.width - VIEW_W
-    const lock = wave ? clamp(start + wave.at - CAMERA_ANCHOR, start, end) : nextStart ?? end
+    const lock = wave ? clamp(start + wave.at - CAMERA_ANCHOR, start, end) : end
     const target = clamp(this.player.x - CAMERA_ANCHOR, start, lock)
     // Clearing a fight cannot move the view. Catch up to the fighter only as they walk.
     const distance = target - this.camera
@@ -280,12 +303,10 @@ export class Combat {
       this.emit('wave')
       this.spawnEnemies(wave.foes)
     } else if (
-      !wave && nextStart !== undefined &&
-      this.player.x >= nextStart + ENTRY_X && this.camera + VIEW_W / 2 >= nextStart
+      !wave && this.stage < districts.length - 1 &&
+      travelX > 0 && this.player.x >= start + this.district.width - 32
     ) {
-      this.stage++
-      this.checkpoint = { score: this.score, remaining: this.remaining }
-      this.startDistrict()
+      this.crossingTime = CROSSING_TIME
     }
   }
 
@@ -513,6 +534,7 @@ export class Combat {
     this.swingTime = this.recovery = this.jumpTime = this.specialFlash = this.invincible = 0
     this.gate = this.pendingStrike = this.lastJump = this.lastSpecial = false
     this.backup = undefined
+    this.crossingTime = 0
     this.kickAge = -1
     this.kickContact = -1
     this.kicked.clear()

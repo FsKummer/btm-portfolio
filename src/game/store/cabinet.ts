@@ -36,6 +36,7 @@ const firstHud = {
   bossName: '',
   wave: 0,
   gate: false,
+  crossing: false,
   notice: true,
 }
 type State = Save & {
@@ -136,7 +137,8 @@ export const cabinet = {
         bossName: boss ? enemies[boss.kind].name : '',
         wave: run.wave,
         gate: run.gate,
-        notice: run.noticeTime > 0,
+        crossing: run.crossing,
+        notice: run.noticeTime > 0 && !run.crossing,
       },
     })
   },

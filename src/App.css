@@ -754,6 +754,7 @@ footer {
   font-size: clamp(10px, 1.9cqw, 22px);
 }
 .go {
+  text-transform: uppercase;
   right: 3%;
   top: 29%;
   color: #ffe492;

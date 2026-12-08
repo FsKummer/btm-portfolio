@@ -27,7 +27,12 @@ SHOES = ("footstep_1", "footstep_3", "footstep_6")
 CLOTH = ("cloth_1", "cloth_3")
 FLOOR_TOUCH = "drop_leather"
 ELEVEN = Path(__file__).parent / "audio/elevenlabs"
-STUDIO_CUES = ("punch", "heavy", "kick", "jump", "land", "slam", "special", "select", "confirm")
+STUDIO_CUES = ("kick", "jump", "land", "slam", "special", "select", "confirm")
+# Contact offsets in seconds after mono() removes leading silence from each performance.
+PUNCH_TAKES = {
+    "punch": (("jab-a", 0.020), ("jab-b", 0.015), ("jab-c", 0.099)),
+    "heavy": (("hook-a", 0.175), ("hook-b", 0.071), ("hook-c", 0.171)),
+}
 
 
 def build(zip_path):
@@ -87,15 +92,22 @@ def build(zip_path):
         pieces.extend((clip, np.zeros(180)))
         end += len(clip) + 180
 
+    for name, takes in PUNCH_TAKES.items():
+        heavy = name == "heavy"
+        for take, contact in takes:
+            sounds[take] = mono(ELEVEN / (take + ".mp3"), RATE)
+            # Parallel midrange keeps the contact audible on a phone without clipping the low thud.
+            cut = {"skip": contact, "length": 0.24 if heavy else 0.14}
+            cue(
+                name,
+                layer(take, 0.80, hp=62, lp=7600, **cut),
+                layer(take, 0.85 if heavy else 0.38, hp=215, lp=3600, **cut),
+                room=0.055 if heavy else 0.025,
+            )
+
     for i, sole in enumerate(SHOES):
         cloth = CLOTH[i % 2]
         pitch = (1.07, 0.94, 1.00)[i]
-        cue(
-            "punch",
-            layer("glove", 0.86, speed=pitch, lp=7300),
-            layer(FLOOR_TOUCH, 0.28, 0.009, 1.48 - i * 0.08, 2900, 160, 0.115),
-            weight(114 + i * 6, 0.22, 0.026),
-        )
         cue(
             "swing",
             layer("air", 0.64, speed=1.33 - i * 0.09, hp=460, length=0.18),
@@ -126,14 +138,6 @@ def build(zip_path):
         )
     for i in range(2):
         cloth, sole = CLOTH[i], SHOES[i]
-        cue(
-            "heavy",
-            layer("glove", 0.84, speed=0.84 + i * 0.04, lp=6700),
-            layer("guard", 0.24, 0.004, 0.86, 6200, 720, 0.09),
-            layer(FLOOR_TOUCH, 0.41, 0.018, 0.84, 2700),
-            weight(77 + i * 7, 0.38, 0.047),
-            room=0.11,
-        )
         cue(
             "kick",
             layer("boot", 0.92, speed=0.85 + i * 0.06, lp=7100),
