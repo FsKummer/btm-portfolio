@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { districts, enemies } from '../data/cabinet'
 import { cabinet } from '../store/cabinet'
+import { isStreetActor, streetTexture } from '../systems/fighterAnimation'
 
 export class BootScene extends Phaser.Scene {
   private failed = false
@@ -17,7 +18,9 @@ export class BootScene extends Phaser.Scene {
     })
     for (const district of districts) this.load.image(district.art, '/assets/stages/' + district.art + '.webp')
     const fighter = run.fighter.id
-    for (const key of [fighter, fighter + '-walk', ...Object.keys(enemies)]) {
+    const keys = Object.keys(enemies).filter((kind) => !isStreetActor(kind))
+    if (!isStreetActor(fighter)) keys.push(fighter, fighter + '-walk')
+    for (const key of [...keys, streetTexture]) {
       this.load.spritesheet(key, '/assets/sprites/' + key + '.webp', { frameWidth: 192, frameHeight: 144 })
     }
   }

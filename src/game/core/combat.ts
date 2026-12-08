@@ -8,6 +8,17 @@ export const LANE_BOTTOM = 302
 const LANE_Y_SCALE = 0.75
 export const RUN_SECONDS = 300
 export const SPECIAL_RECHARGE = 4.5
+export const combatTime = {
+  jump: 0.62,
+  strike: 0.27,
+  strikeContact: 0.11,
+  specialFlash: 0.36,
+  playerHurt: 0.26,
+  enemyWindup: 0.45,
+  enemyStrike: 0.26,
+  enemyHurt: 0.16,
+  knockdown: 0.46,
+} as const
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 
 export type Controls = { x: number; y: number; strike: boolean; jump: boolean; special: boolean }
@@ -30,7 +41,7 @@ export type Actor = {
 }
 export type Enemy = Actor & {
   kind: Foe
-  motion: number
+  walkDistance: number
   windup: number
   cooldown: number
   sweep: boolean
@@ -90,7 +101,7 @@ export class Combat {
     return districts[this.stage]
   }
   get jumpHeight() {
-    return 58 * Math.sin((Math.PI * this.jumpTime) / 0.62)
+    return 58 * Math.sin((Math.PI * this.jumpTime) / combatTime.jump)
   }
   get boss() {
     return this.foes.find((f) => f.kind === 'captain' && f.hp > 0)
@@ -124,7 +135,7 @@ export class Combat {
     this.swingTime = Math.max(0, this.swingTime - dt)
 
     if (input.jump && !this.lastJump && !this.jumpTime) {
-      this.jumpTime = 0.62
+      this.jumpTime = combatTime.jump
       this.emit('jump')
     }
     if (input.special && !this.lastSpecial && !this.specialTime) this.special()
@@ -144,7 +155,7 @@ export class Combat {
     this.player.y = nextY
     if (Math.abs(input.x) > 0.18 && !this.swingTime) this.player.face = Math.sign(input.x)
     if (input.strike && !this.recovery) this.startStrike(Math.abs(input.x) < 0.2)
-    if (this.pendingStrike && this.swingTime < 0.16) {
+    if (this.pendingStrike && this.swingTime < combatTime.strike - combatTime.strikeContact) {
       this.pendingStrike = false
       this.strike()
     }
@@ -183,10 +194,8 @@ export class Combat {
         this.player.face = Math.sign(nearest.x - this.player.x) || this.player.face
     }
     this.attackStep = (this.attackStep % 3) + 1
-    this.swingTime = 0.27
-    this.recovery =
-      (this.fighter.id === 'volt' ? 0.29 : this.fighter.id === 'brick' ? 0.46 : 0.36) +
-      (this.attackStep === 3 ? 0.12 : 0)
+    this.swingTime = combatTime.strike
+    this.recovery = this.fighter.strikeRecovery + (this.attackStep === 3 ? 0.12 : 0)
     this.pendingStrike = true
     this.emit('swing')
   }
@@ -203,7 +212,7 @@ export class Combat {
 
   private special() {
     this.specialTime = SPECIAL_RECHARGE
-    this.specialFlash = 0.36
+    this.specialFlash = combatTime.specialFlash
     this.invincible = 0.55
     this.emit('special')
     for (const foe of this.foes) {
@@ -215,7 +224,7 @@ export class Combat {
 
   private damage(foe: Enemy, amount: number, push: number) {
     foe.hp = Math.max(0, foe.hp - Math.round(amount))
-    foe.hurt = 0.16
+    foe.hurt = combatTime.enemyHurt
     foe.x = clamp(
       foe.x + (Math.sign(foe.x - this.player.x) || 1) * push * (foe.kind === 'captain' ? 0.3 : 1),
       this.camera + 15,
@@ -230,7 +239,7 @@ export class Combat {
     this.score += 10 * Math.min(5, this.combo)
     this.emit('hit', foe)
     if (foe.hp === 0) {
-      foe.down = 0.46
+      foe.down = combatTime.knockdown
       this.score += enemies[foe.kind].points
       this.emit('ko', foe)
     }
@@ -253,7 +262,7 @@ export class Combat {
         face: left ? 1 : -1,
         hp,
         maxHp: hp,
-        motion: 0,
+        walkDistance: 0,
         hurt: 0,
         action: 0,
         windup: 0,
@@ -285,7 +294,7 @@ export class Combat {
     if (foe.windup > 0) {
       foe.windup = Math.max(0, foe.windup - dt)
       if (foe.windup === 0) {
-        foe.action = 0.26
+        foe.action = combatTime.enemyStrike
         if (foe.sweep) this.emit('slam', foe)
         else if (boss) foe.lunge = 0.18
         if (
@@ -296,7 +305,7 @@ export class Combat {
           this.invincible === 0
         ) {
           this.player.hp = Math.max(0, this.player.hp - enemies[foe.kind].damage - (foe.sweep ? 4 : 0))
-          this.player.hurt = 0.26
+          this.player.hurt = combatTime.playerHurt
           this.invincible = 0.68
           this.combo = this.comboTime = 0
           this.emit('hurt')
@@ -314,15 +323,18 @@ export class Combat {
     if (Math.abs(dx) > range || Math.abs(dy - spread) > 9) {
       const mx = Math.abs(dx) > range ? Math.sign(dx) : 0
       const my = Math.abs(dy - spread) > 9 ? Math.sign(dy - spread) : 0
-      foe.x += mx * speed * dt
-      foe.y = clamp(foe.y + my * speed * 0.68 * dt, LANE_TOP, LANE_BOTTOM)
-      foe.motion += dt
-    } else foe.motion = 0
+      const stepX = mx * speed * dt
+      const nextY = clamp(foe.y + my * speed * 0.68 * dt, LANE_TOP, LANE_BOTTOM)
+      const distance = Math.hypot(stepX, (nextY - foe.y) / 0.68)
+      foe.walkDistance = distance ? foe.walkDistance + distance : 0
+      foe.x += stepX
+      foe.y = nextY
+    } else foe.walkDistance = 0
     if (foe.cooldown === 0 && Math.abs(dx) < range + 8 && Math.abs(dy) < 33) {
       foe.turns++
       foe.sweep = boss && foe.turns % (enraged ? 2 : 3) === 0
-      foe.windup = foe.sweep ? 0.96 : boss ? 0.54 : 0.45
-      foe.motion = 0
+      foe.windup = foe.sweep ? 0.96 : boss ? 0.54 : combatTime.enemyWindup
+      foe.walkDistance = 0
     }
   }
 

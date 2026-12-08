@@ -4,7 +4,7 @@
 
 ![The Bitrot Brawl arcade cabinet, with Captain Crashtooth looming over Neon Harbor](docs/cabinet.webp)
 
-Neon Harbor, 199X. Captain Crashtooth, a giant pirate cockroach, has hijacked the city's mainframe. Pick Fuse, Volt, or Brick. Brawl through Voltage Row and Rustwater Docks, then face the captain in the computer core. Victory opens Felipe Kummer's portfolio vault with his résumé, email, LinkedIn, and GitHub.
+Neon Harbor, 199X. Captain Crashtooth, a giant pirate cockroach, has hijacked the city's mainframe. Pick Fuse, Volt, Brick, or Roxy. Take on REX in Voltage Row and Bruiser at Rustwater Docks, then face the captain in the computer core. Victory opens Felipe Kummer's portfolio vault with his résumé, email, LinkedIn, and GitHub.
 
 A credit gives you five minutes of active play. Each fighter has a different speed, health pool, and attack power. Clear the enemies in your lane and follow the **GO** arrow to advance. A knockout lets you retry the current district. The unlock, best score, and sound preference are saved in the browser.
 
@@ -44,13 +44,15 @@ Pushing to `main` on GitHub triggers a Vercel production build. A successful bui
 | `src/game/store/` | Cabinet state, unlock, and preferences |
 | `src/game/systems/` | Keyboard, touch, Gamepad API, and Web Audio |
 | `public/assets/` | Optimized artwork, animation sheets, audio, and résumé |
-| `scripts/` | Original score source and artwork prompts |
+| `scripts/` | Original score, artwork prompts, and guest sprite atlas builder |
 
 The title screen loads first. Phaser and the combat assets load when the player enters the streets. Fonts, music, and illustrations are served with the game.
 
 ## Art and music
 
-The marquee, wordmark, fighter and enemy animation sheets, and three district backdrops were created for this game with ImageGen. The complete prompts are in [the art manifest](scripts/art-prompts.json).
+The marquee, wordmark, original cast, Roxy’s character-select portrait, and three district backdrops were created for this game with ImageGen. Fuse, Volt, and Brick use the twelve-beat walk cycle from the Street Brawler packs as a reference, with new drawings for the weight transfer and passing step. [Art prompts](scripts/art-prompts.json)
+
+Pozac created the guest character artwork and animations. Roxy is playable, while REX and Bruiser fight for the captain. The game includes a combined atlas of the moves used in play. You can rebuild it from the three original downloads with `uv run scripts/pack-street-cast.py ~/Downloads`. [Roxy](https://pozac.itch.io/street-brawler-roxy) · [Urban REX](https://pozac.itch.io/street-brawler-urban-rex-2d-beat-em-up-character-pack) · [Bruiser](https://pozac.itch.io/street-brawler-bruiser-2d-beat-em-up-character-pack)
 
 The five original music cues use FM leads, bass, chord stabs, arpeggios, and synthesized drums. The music renderer contains the note patterns for every cue. To rebuild the MP3s, run `uv run scripts/compose.py`. Combat and menu sound effects are synthesized at runtime.
 

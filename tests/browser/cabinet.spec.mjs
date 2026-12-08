@@ -59,8 +59,39 @@ async function touchDriver(page) {
   }
 }
 
+async function checkWalkArtwork(page, fighter) {
+  const result = await page.evaluate(async (id) => {
+    const sheet = new Image()
+    sheet.src = '/assets/sprites/' + id.toLowerCase() + '-walk.webp'
+    await sheet.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = sheet.naturalWidth
+    canvas.height = sheet.naturalHeight
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(sheet, 0, 0)
+    const columns = canvas.width / 192
+    // In the open-stride drawings, both boots must reach the lowest seven sprite pixels.
+    // In the passing drawings the boots visually overlap.
+    const counts = [0, 1, 2, 5, 6, 7, 8, 11].map((frame) => {
+      const x = (frame % columns) * 192
+      const y = Math.floor(frame / columns) * 144 + 135
+      const strip = ctx.getImageData(x, y, 192, 7).data
+      const filled = Array.from({ length: 192 }, (_, col) => {
+        for (let row = 0; row < 7; row++) {
+          if (strip[(row * 192 + col) * 4 + 3] > 128) return '#'
+        }
+        return ' '
+      }).join('')
+      return (filled.match(/#{3,}/g) ?? []).length
+    })
+    return { frames: (columns * canvas.height) / 144, counts }
+  }, fighter)
+  expect(result).toEqual({ frames: 12, counts: Array(8).fill(2) })
+}
+
 test('finish the campaign through the cabinet controls and reopen the earned vault', async ({ page }, info) => {
-  const mode = info.project.name,
+  const guest = info.project.name === 'roxy-keyboard'
+  const mode = guest ? 'keyboard' : info.project.name,
     errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   if (mode === 'gamepad') await installPad(page)
@@ -78,9 +109,13 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     await page.getByRole('button', { name: 'Hit the streets' }).tap()
   } else {
     await page.keyboard.press('Enter')
+    if (guest) await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('Enter')
   }
   await expect(page.getByRole('meter', { name: 'Health' })).toBeVisible({ timeout: 30_000 })
+  const fighter = guest ? 'Roxy' : { touch: 'Brick', gamepad: 'Volt', keyboard: 'Fuse' }[mode]
+  await expect(page.locator('.health-name')).toContainText(fighter)
+  if (!guest) await checkWalkArtwork(page, fighter)
   if (mode === 'gamepad') await padPress(page, 9)
   else if (mode === 'touch') await page.getByRole('button', { name: 'Pause game' }).tap()
   else await page.keyboard.press('Escape')

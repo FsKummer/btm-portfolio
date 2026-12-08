@@ -1,10 +1,11 @@
 import Phaser from 'phaser'
-import { VIEW_H, VIEW_W } from '../core/combat'
+import { combatTime, VIEW_H, VIEW_W } from '../core/combat'
 import type { Actor, Combat, Effect, Enemy } from '../core/combat'
+import { enemies } from '../data/cabinet'
 import { cabinet } from '../store/cabinet'
 import { controls } from '../systems/input'
 import { audio } from '../systems/audio'
-import { fighterPose } from '../systems/fighterAnimation'
+import { enemyPose, fighterPose, streetTexture } from '../systems/fighterAnimation'
 
 export class StreetScene extends Phaser.Scene {
   private bg!: Phaser.GameObjects.Image
@@ -85,9 +86,11 @@ export class StreetScene extends Phaser.Scene {
   }
 
   private drawActor(actor: Actor, run: Combat, foe?: Enemy) {
+    const pose = foe ? enemyPose(foe, this.elapsed) : fighterPose(run)
+    const cast = pose.texture === streetTexture
     let sprite = this.sprites.get(actor.id)
     if (!sprite) {
-      sprite = this.add.sprite(0, 0, actor.kind, 0)
+      sprite = this.add.sprite(0, 0, pose.texture, pose.frame)
       this.sprites.set(actor.id, sprite)
     }
     const boss = actor.kind === 'captain',
@@ -97,16 +100,17 @@ export class StreetScene extends Phaser.Scene {
     const x = Math.round(actor.x - run.camera),
       y = Math.round(actor.y)
     const jump = foe ? 0 : run.jumpHeight
-    const bob = foe?.motion
-      ? Math.abs(Math.sin(foe.motion * 12)) * 2.6
-      : foe
-        ? Math.sin(this.elapsed * 4 + foe.id) * 0.75
-        : 0
-    const pose = foe ? this.enemyPose(foe) : fighterPose(run)
+    const bob =
+      !foe || cast
+        ? 0
+        : foe.walkDistance
+          ? Math.abs(Math.sin((foe.walkDistance / enemies[foe.kind].speed) * 12)) * 2.6
+          : Math.sin(this.elapsed * 4 + foe.id) * 0.75
     // Phaser mirrors around the frame center. Keep the fighter's ground anchor under the same world point.
-    const originX = !foe && actor.face < 0 ? sprite.width - 92 : 92
-    const fall = foe?.hp === 0 ? 1 - foe.down / 0.46 : 0
-    const lean = foe?.windup ? -0.09 * actor.face : actor.hurt > 0 ? -0.07 * actor.face : 0
+    const originX = (!foe || cast) && actor.face < 0 ? sprite.width - 92 : 92
+    const fall = foe?.hp === 0 ? 1 - foe.down / combatTime.knockdown : 0
+    const windup = !cast && foe?.windup
+    const lean = windup ? -0.09 * actor.face : actor.hurt > 0 ? -0.07 * actor.face : 0
     this.floor
       .fillStyle(0x0a0614, 0.55)
       .fillEllipse(x, y + 1, (boss ? 94 : mite ? 61 : 47) * (1 - jump / 170), boss ? 14 : 9)
@@ -120,12 +124,12 @@ export class StreetScene extends Phaser.Scene {
       .setDisplayOrigin(originX, 142)
       .setFlipX(actor.face < 0)
       .setDepth(y + 10)
-      .setScale(scale * (foe?.windup ? 1.04 : 1), scale * (foe?.windup ? 0.95 : 1))
-      .setPosition(x, Math.round(y - jump - bob - fall * 4))
-      .setRotation(lean + fall * actor.face * 0.8)
+      .setScale(scale * (windup ? 1.04 : 1), scale * (windup ? 0.95 : 1))
+      .setPosition(x, Math.round(y - jump - bob - (cast ? 0 : fall * 4)))
+      .setRotation(cast ? 0 : lean + fall * actor.face * 0.8)
       .setAlpha(
         fall
-          ? Math.max(0, 1 - fall)
+          ? Math.min(1, (1 - fall) * (cast ? 3 : 1))
           : !foe && run.invincible > 0.05 && actor.hurt > 0 && Math.sin(this.elapsed * 54) > 0.2
             ? 0.55
             : 1,
@@ -143,7 +147,7 @@ export class StreetScene extends Phaser.Scene {
     if (!foe) {
       this.marker.setPosition(x, Math.round(y - height - jump - 5))
       if (run.specialFlash > 0) {
-        const progress = 1 - run.specialFlash / 0.36
+        const progress = 1 - run.specialFlash / combatTime.specialFlash
         const color = Phaser.Display.Color.HexStringToColor(run.fighter.color).color
         this.ink
           .lineStyle(3, color, 1 - progress)
@@ -153,13 +157,6 @@ export class StreetScene extends Phaser.Scene {
           .strokeEllipse(x, y - 24, 25 + progress * 189, 17 + progress * 72)
       }
     }
-  }
-
-  private enemyPose(foe: Enemy) {
-    const texture = foe.kind
-    if (foe.hp === 0 || foe.hurt > 0) return { texture, frame: 3 }
-    if (foe.action > 0) return { texture, frame: 2 }
-    return { texture, frame: foe.motion && Math.sin(foe.motion * 12) > -0.3 ? 1 : 0 }
   }
 
   private weather(run: Combat) {

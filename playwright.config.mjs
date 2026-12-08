@@ -14,6 +14,7 @@ export default defineConfig({
     { name: 'keyboard', use: { viewport: { width: 1280, height: 820 } } },
     { name: 'touch', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
     { name: 'gamepad', use: { viewport: { width: 1100, height: 760 } } },
+    { name: 'roxy-keyboard', use: { viewport: { width: 1100, height: 760 } } },
   ],
   webServer: process.env.BRAWL_TEST_URL
     ? undefined
