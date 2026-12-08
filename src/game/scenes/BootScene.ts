@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { districts, enemies, fighters } from '../data/cabinet'
+import { districts, enemies } from '../data/cabinet'
 import { cabinet } from '../store/cabinet'
 
 export class BootScene extends Phaser.Scene {
@@ -9,17 +9,20 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
+    const run = cabinet.run
+    if (!run) return
     this.load.on('loaderror', () => {
       this.failed = true
       cabinet.failLoad()
     })
     for (const district of districts) this.load.image(district.art, '/assets/stages/' + district.art + '.webp')
-    for (const key of [...fighters.map((f) => f.id), ...Object.keys(enemies)]) {
+    const fighter = run.fighter.id
+    for (const key of [fighter, fighter + '-walk', ...Object.keys(enemies)]) {
       this.load.spritesheet(key, '/assets/sprites/' + key + '.webp', { frameWidth: 192, frameHeight: 144 })
     }
   }
 
   create() {
-    if (!this.failed) this.scene.start('street')
+    if (!this.failed && cabinet.run) this.scene.start('street')
   }
 }

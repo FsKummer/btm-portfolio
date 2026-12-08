@@ -5,6 +5,7 @@ export const VIEW_W = 640
 export const VIEW_H = 320
 export const LANE_TOP = 218
 export const LANE_BOTTOM = 302
+const LANE_Y_SCALE = 0.75
 export const RUN_SECONDS = 300
 export const SPECIAL_RECHARGE = 4.5
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
@@ -24,12 +25,12 @@ export type Actor = {
   face: number
   hp: number
   maxHp: number
-  motion: number
   hurt: number
   action: number
 }
 export type Enemy = Actor & {
   kind: Foe
+  motion: number
   windup: number
   cooldown: number
   sweep: boolean
@@ -52,6 +53,7 @@ export class Combat {
   outcome: Outcome = 'playing'
   reason = ''
   camera = 0
+  walkDistance = 0
   gate = false
   combo = 0
   comboTime = 0
@@ -79,7 +81,6 @@ export class Combat {
       face: 1,
       hp: this.fighter.hp,
       maxHp: this.fighter.hp,
-      motion: 0,
       hurt: 0,
       action: 0,
     }
@@ -134,9 +135,13 @@ export class Combat {
     const pace = this.fighter.pace * (this.swingTime > 0 && !this.jumpTime ? 0.45 : 1)
     const left = this.gate ? this.camera + 16 : 14
     const right = this.gate ? this.camera + VIEW_W - 16 : this.district.width - 14
-    this.player.x = clamp(this.player.x + (input.x / length) * pace * dt, left, right)
-    this.player.y = clamp(this.player.y + (input.y / length) * pace * 0.75 * dt, LANE_TOP, LANE_BOTTOM)
-    this.player.motion = Math.hypot(input.x, input.y) > 0.1 ? this.player.motion + (dt * pace) / 100 : 0
+    const nextX = clamp(this.player.x + (input.x / length) * pace * dt, left, right)
+    const nextY = clamp(this.player.y + (input.y / length) * pace * LANE_Y_SCALE * dt, LANE_TOP, LANE_BOTTOM)
+    // Undo the lane's vertical foreshortening to measure travel along the ground.
+    const distance = Math.hypot(nextX - this.player.x, (nextY - this.player.y) / LANE_Y_SCALE)
+    this.walkDistance = distance > 0 && this.jumpTime === 0 ? this.walkDistance + distance : 0
+    this.player.x = nextX
+    this.player.y = nextY
     if (Math.abs(input.x) > 0.18 && !this.swingTime) this.player.face = Math.sign(input.x)
     if (input.strike && !this.recovery) this.startStrike(Math.abs(input.x) < 0.2)
     if (this.pendingStrike && this.swingTime < 0.16) {
@@ -346,8 +351,9 @@ export class Combat {
       this.invincible =
         0
     this.gate = this.pendingStrike = this.lastJump = this.lastSpecial = false
+    this.walkDistance = 0
     this.foes = []
-    Object.assign(this.player, { x: 78, y: 265, face: 1, hp: this.player.maxHp, hurt: 0, motion: 0 })
+    Object.assign(this.player, { x: 78, y: 265, face: 1, hp: this.player.maxHp, hurt: 0 })
     this.noticeTime = 2.4
     this.emit('stage')
   }

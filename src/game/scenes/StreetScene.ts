@@ -4,6 +4,7 @@ import type { Actor, Combat, Effect, Enemy } from '../core/combat'
 import { cabinet } from '../store/cabinet'
 import { controls } from '../systems/input'
 import { audio } from '../systems/audio'
+import { fighterPose } from '../systems/fighterAnimation'
 
 export class StreetScene extends Phaser.Scene {
   private bg!: Phaser.GameObjects.Image
@@ -86,7 +87,7 @@ export class StreetScene extends Phaser.Scene {
   private drawActor(actor: Actor, run: Combat, foe?: Enemy) {
     let sprite = this.sprites.get(actor.id)
     if (!sprite) {
-      sprite = this.add.sprite(0, 0, actor.kind, 0).setOrigin(92 / 192, 142 / 144)
+      sprite = this.add.sprite(0, 0, actor.kind, 0)
       this.sprites.set(actor.id, sprite)
     }
     const boss = actor.kind === 'captain',
@@ -96,24 +97,14 @@ export class StreetScene extends Phaser.Scene {
     const x = Math.round(actor.x - run.camera),
       y = Math.round(actor.y)
     const jump = foe ? 0 : run.jumpHeight
-    const bob = actor.motion
-      ? Math.abs(Math.sin(actor.motion * 12)) * 2.6
-      : Math.sin(this.elapsed * 4 + actor.id) * 0.75
-    const frame = foe
-      ? foe.hp === 0 || foe.hurt > 0
-        ? 3
-        : foe.action > 0
-          ? 2
-          : foe.motion && Math.sin(foe.motion * 12) > -0.3
-            ? 1
-            : 0
-      : jump > 8 || (run.swingTime > 0 && run.attackStep === 3)
-        ? 3
-        : run.swingTime > 0 || run.specialFlash > 0
-          ? 2
-          : actor.motion && Math.sin(actor.motion * 12) > -0.3
-            ? 1
-            : 0
+    const bob = foe?.motion
+      ? Math.abs(Math.sin(foe.motion * 12)) * 2.6
+      : foe
+        ? Math.sin(this.elapsed * 4 + foe.id) * 0.75
+        : 0
+    const pose = foe ? this.enemyPose(foe) : fighterPose(run)
+    // Phaser mirrors around the frame center. Keep the fighter's ground anchor under the same world point.
+    const originX = !foe && actor.face < 0 ? sprite.width - 92 : 92
     const fall = foe?.hp === 0 ? 1 - foe.down / 0.46 : 0
     const lean = foe?.windup ? -0.09 * actor.face : actor.hurt > 0 ? -0.07 * actor.face : 0
     this.floor
@@ -125,7 +116,8 @@ export class StreetScene extends Phaser.Scene {
       this.sweep.setVisible(true).setPosition(x, y - height - 11)
     }
     sprite
-      .setFrame(frame)
+      .setTexture(pose.texture, pose.frame)
+      .setDisplayOrigin(originX, 142)
       .setFlipX(actor.face < 0)
       .setDepth(y + 10)
       .setScale(scale * (foe?.windup ? 1.04 : 1), scale * (foe?.windup ? 0.95 : 1))
@@ -161,6 +153,13 @@ export class StreetScene extends Phaser.Scene {
           .strokeEllipse(x, y - 24, 25 + progress * 189, 17 + progress * 72)
       }
     }
+  }
+
+  private enemyPose(foe: Enemy) {
+    const texture = foe.kind
+    if (foe.hp === 0 || foe.hurt > 0) return { texture, frame: 3 }
+    if (foe.action > 0) return { texture, frame: 2 }
+    return { texture, frame: foe.motion && Math.sin(foe.motion * 12) > -0.3 ? 1 : 0 }
   }
 
   private weather(run: Combat) {
