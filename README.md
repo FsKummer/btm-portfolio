@@ -57,7 +57,11 @@ Pozac created the six Street Brawler character designs and source animations. Ro
 
 The finished WebP sheets are in `public/assets/sprites/`. To pack a new set of painted PNG masters, run `uv run scripts/pack-street-cast.py /path/to/masters`. The packer takes six pairs of `<actor>-actions.png` and `<actor>-walk.png`, four `<hero>-air.png` sheets, `roxy-strikes.png`, `marcos-specials.png`, `original-strikes.png`, and `knockdowns.png`.
 
-The six original music cues include a 116 BPM synth track for Switchyard Nine. The music renderer contains the FM leads, bass, chord stabs, arpeggios, and drum patterns. To rebuild the MP3s, run `uv run scripts/compose.py`. Combat and menu sound effects are synthesized at runtime.
+The eight original cues use emulated YM2612 FM and SN76489 pulse voices. Voltage Row has slap bass and brass, Rustwater Docks has a slower shuffle, and Switchyard Nine uses a chopped breakbeat. Foreman Marcos enters to a half-time guitar riff. Captain Crashtooth gets a dotted sea march in D minor. The drum kit uses trimmed, 8-bit versions of Versilian Studios’ CC0 percussion recordings. [Songbook](scripts/score.py) · [Versilian Community Sample Library](https://versilian-studios.com/vcsl/)
+
+The combat mix layers the five **Hitstop Punch & Hit SFX – FREE Lite** sounds by yetiancai with Kenney’s CC0 footsteps, cloth and leather. Different cuts play for a jab, combo finisher, air kick, shoe landing and body fall. [Hitstop](https://yetiancai.itch.io/hitstop-punch-hit-sfx) · [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio)
+
+To rebuild the score, install Game Music Emu (`libgme0` on Debian/Ubuntu, `game-music-emu` on Homebrew) and run `uv run scripts/compose.py`. Add a cue name to render one track. To rebuild the combat bank, run `uv run scripts/foley.py "/path/to/Hitstop-Punch-Hit-SFX-FREE-Lite.zip"`. The renderers cache the pinned CC0 source recordings locally. The game serves the finished music and effects from its own deployment.
 
 ## Verification
 

@@ -1,4 +1,4 @@
-import { districts, enemies, fighters, isBoss } from '../data/cabinet.ts'
+import { districts, enemies, fighters, isBoss, strideLength } from '../data/cabinet.ts'
 import type { ActorKind, FighterId, Foe } from '../data/cabinet.ts'
 
 export const VIEW_W = 640
@@ -32,9 +32,24 @@ export const getUpTime = (kind: Foe) => (isBoss(kind) ? combatTime.bossGetUp : c
 const kickBoot = { fuse: [66, 53], volt: [63, 53], brick: [73, 45], roxy: [74, 40] } as const
 
 export type Controls = { x: number; y: number; strike: boolean; jump: boolean; special: boolean }
-export type Effect = {
-  type:
-    'swing' | 'hit' | 'hurt' | 'ko' | 'special' | 'jump' | 'slam' | 'wave' | 'backup' | 'stage' | 'win' | 'lose'
+type Impact = 'punch' | 'heavy' | 'kick'
+type Cue =
+  | 'swing'
+  | 'enemySwing'
+  | 'hurt'
+  | 'ko'
+  | 'special'
+  | 'jump'
+  | 'land'
+  | 'step'
+  | 'fall'
+  | 'slam'
+  | 'wave'
+  | 'backup'
+  | 'stage'
+  | 'win'
+  | 'lose'
+export type Effect = ({ type: 'hit'; impact: Impact } | { type: Cue }) & {
   x: number
   y: number
   face: number
@@ -144,7 +159,7 @@ export class Combat {
     )
   }
 
-  private emit(type: Effect['type'], a: Actor = this.player) {
+  private emit(type: Cue, a: Actor = this.player) {
     this.effects.push({ type, x: a.x, y: a.y, face: a.face })
   }
 
@@ -165,7 +180,9 @@ export class Combat {
     this.noticeTime = Math.max(0, this.noticeTime - dt)
     this.specialTime = Math.max(0, this.specialTime - dt)
     this.specialFlash = Math.max(0, this.specialFlash - dt)
+    const lastJumpTime = this.jumpTime
     this.jumpTime = Math.max(0, this.jumpTime - dt)
+    if (lastJumpTime > combatTime.landing && this.jumpTime <= combatTime.landing) this.emit('land')
     this.invincible = Math.max(0, this.invincible - dt)
     this.recovery = Math.max(0, this.recovery - dt)
     this.player.hurt = Math.max(0, this.player.hurt - dt)
@@ -192,9 +209,12 @@ export class Combat {
     const nextY = clamp(this.player.y + (input.y / length) * pace * LANE_Y_SCALE * dt, LANE_TOP, LANE_BOTTOM)
     // Undo the lane's vertical foreshortening to measure travel along the ground.
     const distance = Math.hypot(nextX - this.player.x, (nextY - this.player.y) / LANE_Y_SCALE)
+    const lastWalk = this.walkDistance
     this.walkDistance = distance > 0 && this.jumpTime === 0 ? this.walkDistance + distance : 0
     this.player.x = nextX
     this.player.y = nextY
+    const footSpacing = strideLength[this.fighter.id] / 2
+    if (Math.floor(this.walkDistance / footSpacing) > Math.floor(lastWalk / footSpacing)) this.emit('step')
     if (Math.abs(input.x) > 0.18 && !this.swingTime && this.kickAge < 0) this.player.face = Math.sign(input.x)
     if (this.jumpTime > combatTime.landing) {
       if (input.strike && this.kickAge < 0) {
@@ -281,7 +301,7 @@ export class Combat {
         reach < (heavy ? 88 : 73) &&
         Math.abs(foe.y - this.player.y) < 34
       ) {
-        this.damage(foe, this.fighter.damage * (heavy ? 1.5 : 1), heavy ? 18 : 6)
+        this.damage(foe, this.fighter.damage * (heavy ? 1.5 : 1), heavy ? 18 : 6, heavy ? 'heavy' : 'punch')
       }
     }
   }
@@ -305,7 +325,7 @@ export class Combat {
         continue
       this.kicked.add(foe.id)
       this.kickContact = this.kickAge
-      this.damage(foe, this.fighter.damage * 1.75, 32)
+      this.damage(foe, this.fighter.damage * 1.75, 32, 'kick')
       foe.windup = foe.action = foe.lunge = foe.walkDistance = 0
       foe.sweep = false
       if (foe.hp > 0) {
@@ -327,12 +347,12 @@ export class Combat {
         Math.abs(foe.x - this.player.x) < 142 &&
         Math.abs(foe.y - this.player.y) < 67
       ) {
-        this.damage(foe, this.fighter.damage * 2.5, 30)
+        this.damage(foe, this.fighter.damage * 2.5, 30, 'heavy')
       }
     }
   }
 
-  private damage(foe: Enemy, amount: number, push: number) {
+  private damage(foe: Enemy, amount: number, push: number, impact: Impact) {
     foe.hp = Math.max(0, foe.hp - Math.round(amount))
     foe.hurt = combatTime.enemyHurt
     foe.x = clamp(
@@ -347,7 +367,7 @@ export class Combat {
     this.combo = this.comboTime > 0 ? this.combo + 1 : 1
     this.comboTime = 1.7
     this.score += 10 * Math.min(5, this.combo)
-    this.emit('hit', foe)
+    this.effects.push({ type: 'hit', impact, x: foe.x, y: foe.y, face: foe.face })
     if (foe.hp === 0) {
       foe.windup = foe.action = foe.lunge = 0
       foe.sweep = false
@@ -404,7 +424,10 @@ export class Combat {
 
   private updateEnemy(foe: Enemy, dt: number) {
     if (foe.down > 0 || foe.hp <= 0) {
+      const groundContact = 0.6 * (foe.hp > 0 ? getUpTime(foe.kind) : combatTime.knockdown)
+      const lastDown = foe.down
       foe.down = Math.max(0, foe.down - dt)
+      if (lastDown > groundContact && foe.down <= groundContact) this.emit('fall', foe)
       return
     }
     foe.hurt = Math.max(0, foe.hurt - dt)
@@ -425,6 +448,7 @@ export class Combat {
       foe.windup = Math.max(0, foe.windup - dt)
       if (foe.windup === 0) {
         foe.action = combatTime.enemyStrike
+        if (!foe.sweep) this.emit('enemySwing', foe)
         if (isCharge(foe)) {
           foe.lunge = foe.kind === 'marcos' ? 0.42 : 0.27
         } else {

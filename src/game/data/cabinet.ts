@@ -1,4 +1,16 @@
 export type FighterId = 'fuse' | 'volt' | 'brick' | 'roxy'
+// One full walk cycle, in unprojected ground pixels. Each half plants one foot.
+export const strideLength = {
+  fuse: 96,
+  volt: 94,
+  brick: 98,
+  roxy: 84,
+  rex: 72,
+  bruiser: 86,
+  rebel: 80,
+  switch: 82,
+  marcos: 96,
+}
 export type Foe = 'punk' | 'mite' | 'rex' | 'bruiser' | 'rebel' | 'switch' | 'marcos' | 'captain'
 export type ActorKind = FighterId | Foe
 export const isBoss = (kind: ActorKind) => kind === 'marcos' || kind === 'captain'

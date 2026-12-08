@@ -49,6 +49,23 @@ function street(id, stage = 0) {
   return run
 }
 
+test('a whiff only makes a swing, and the grounded combo changes its impact on the third strike', () => {
+  const run = street('fuse')
+  run.drainEffects()
+  const target = run.foes[0]
+  for (let swing = 0; swing < 3; swing++) {
+    Object.assign(target, { x: run.player.x + (swing === 0 ? 180 : 44), y: run.player.y, cooldown: 2 })
+    run.step(dt, { ...neutral, strike: true })
+    for (let i = 0; i < 29; i++) run.step(dt, neutral)
+    const effects = run.drainEffects()
+    assert.equal(effects.filter((e) => e.type === 'swing').length, 1)
+    assert.deepEqual(
+      effects.filter((e) => e.type === 'hit').map((e) => e.impact),
+      [[], ['punch'], ['heavy']][swing],
+    )
+  }
+})
+
 for (const { id } of fighters) {
   test(id + ' jumps through takeoff, tuck, descent and landing without attacking', () => {
     const run = new Combat(id),
@@ -86,7 +103,13 @@ for (const { id } of fighters) {
     assert.deepEqual([...falls], [0, 1, 2, 3])
     assert.equal(foe.down, 0)
     assert.ok(run.foes.includes(foe))
-    assert.equal(run.drainEffects().filter((e) => e.type === 'hit').length, 1)
+    const effects = run.drainEffects()
+    assert.deepEqual(
+      effects.filter((e) => e.type === 'hit').map((e) => e.impact),
+      ['kick'],
+    )
+    assert.equal(effects.filter((e) => e.type === 'fall').length, 1)
+    assert.equal(effects.filter((e) => e.type === 'land').length, 1)
   })
 }
 

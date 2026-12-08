@@ -1,24 +1,13 @@
 import { combatTime, getUpTime, isCharge, RUN_SECONDS, windupTime } from '../core/combat.ts'
 import type { Combat, Enemy } from '../core/combat.ts'
 import type { FighterId, Foe } from '../data/cabinet.ts'
-import { enemies } from '../data/cabinet.ts'
+import { enemies, strideLength } from '../data/cabinet.ts'
 
 type OriginalFoe = 'punk' | 'mite' | 'captain'
 export const originalFoe = (id: string): id is OriginalFoe => id === 'punk' || id === 'mite' || id === 'captain'
 
 // The painted street sheets have four rows of combat poses followed by twelve walking drawings.
 const walkStart = 16
-const strideLength = {
-  fuse: 96,
-  volt: 94,
-  brick: 98,
-  roxy: 84,
-  rex: 72,
-  bruiser: 86,
-  rebel: 80,
-  switch: 82,
-  marcos: 96,
-}
 const stepBreaks = [0.075, 0.15, 0.385, 0.55, 0.7, 0.9]
 function originalWalkFrame(id: 'fuse' | 'volt' | 'brick', distance: number) {
   const steps = (2 * distance) / strideLength[id]

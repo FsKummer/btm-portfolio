@@ -121,6 +121,7 @@ export const cabinet = {
   sync() {
     if (!run) return
     const boss = run.boss
+    if (boss) audio.setTrack(boss.kind === 'marcos' ? 'dock-enforcer' : 'black-flag')
     update({
       hud: {
         score: run.score,

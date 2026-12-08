@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { observeAudio } from './observe-audio.mjs'
 
 async function installPad(page) {
   await page.addInitScript(() => {
@@ -97,11 +98,17 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   if (mode === 'gamepad') await installPad(page)
+  const checkAudio = info.project.name === 'keyboard'
+  if (checkAudio) await observeAudio(page)
   await page.clock.install()
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Bitrot Brawl' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Download résumé' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Open portfolio vault' })).toHaveCount(0)
+  if (checkAudio) {
+    await page.keyboard.press('Shift')
+    await expect.poll(() => page.evaluate(() => window.cabinetAudioTest.tracks)).toContain('insert-coin.mp3')
+  }
   if (mode === 'gamepad') {
     await padPress(page, 9)
     await padPress(page, 15)
@@ -120,10 +127,19 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   await expect(page.locator('.health-name')).toContainText(fighter)
   await expect(page.locator('.time-hud')).toContainText(/7:00|6:5\d/)
   if (!guest) await checkWalkArtwork(page, fighter)
+  if (checkAudio) {
+    const level = () => page.evaluate(() => window.cabinetAudioTest.peak())
+    await expect.poll(level).toBeGreaterThan(0.005)
+    await page.getByRole('button', { name: 'Mute sound' }).click()
+    await expect.poll(level).toBeLessThan(0.001)
+    await page.getByRole('button', { name: 'Turn sound on' }).click()
+    await expect.poll(level).toBeGreaterThan(0.005)
+  }
   if (mode === 'gamepad') await padPress(page, 9)
   else if (mode === 'touch') await page.getByRole('button', { name: 'Pause game' }).tap()
   else await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'PAUSED' })).toBeVisible()
+  if (checkAudio) await expect.poll(() => page.evaluate(() => window.cabinetAudioTest.state())).toBe('suspended')
   const remaining = await page.locator('.time-hud').innerText()
   await page.waitForTimeout(1100)
   expect(await page.locator('.time-hud').innerText()).toBe(remaining)
@@ -131,8 +147,15 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   else if (mode === 'touch') await page.getByRole('button', { name: 'Resume' }).tap()
   else await page.keyboard.press('Escape')
   const driveTouch = mode === 'touch' ? await touchDriver(page) : null
-  if (mode === 'keyboard') await page.keyboard.down('j')
   await page.clock.pauseAt(await page.evaluate(() => new Date(Date.now() + 150)))
+  if (checkAudio) {
+    // Plant a foot before the jump-heavy combat routine repeatedly resets the walk cycle.
+    await page.keyboard.down('ArrowRight')
+    await page.clock.runFor(660)
+    await page.keyboard.up('ArrowRight')
+    expect(await page.evaluate(() => [...window.cabinetAudioTest.effects])).toContain('step')
+  }
+  if (mode === 'keyboard') await page.keyboard.down('j')
   let moved = false,
     tick = 0,
     lastClock = ''
@@ -177,6 +200,25 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   await expect(page.getByRole('heading', { name: 'CITY SAVED!' })).toBeVisible()
   expect([...stages]).toEqual(['Voltage Row', 'Rustwater Docks', 'Switchyard Nine', 'The Mainframe'])
   expect([...bosses]).toEqual(['Foreman Marcos', 'Captain Crashtooth'])
+  if (checkAudio) {
+    await expect
+      .poll(() => page.evaluate(() => window.cabinetAudioTest.tracks))
+      .toEqual([
+        'insert-coin.mp3',
+        'voltage-run.mp3',
+        'rustwater.mp3',
+        'dock-enforcer.mp3',
+        'switchyard.mp3',
+        'kernel-panic.mp3',
+        'black-flag.mp3',
+        'city-restored.mp3',
+      ])
+    const sounds = await page.evaluate(() => [...window.cabinetAudioTest.effects])
+    expect(sounds).toEqual(
+      expect.arrayContaining(['step', 'swing', 'jump', 'land', 'punch', 'kick', 'heavy', 'fall', 'special']),
+    )
+    expect(sounds).not.toContain(undefined)
+  }
   const resume = page.getByRole('link', { name: 'Download résumé' })
   const pdf = await page.request.get(await resume.getAttribute('href'))
   expect(pdf.ok()).toBeTruthy()

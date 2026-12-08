@@ -193,7 +193,8 @@ export class StreetScene extends Phaser.Scene {
       return
     }
     if (e.type === 'wave' || e.type === 'win' || e.type === 'lose') return
-    audio.effect(e.type)
+    const screenPan = 2 * (e.x - run.camera) / VIEW_W - 1
+    audio.effect(e.type === 'hit' ? e.impact : e.type, screenPan)
     if (e.type !== 'hit' && e.type !== 'hurt' && e.type !== 'special' && e.type !== 'slam') return
     const big = e.type === 'special' || e.type === 'slam'
     if (!this.reduced && (big || e.type === 'hurt')) this.cameras.main.shake(big ? 120 : 70, 0.004)

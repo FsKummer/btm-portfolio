@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+__pycache__/
 test-results
 .env*

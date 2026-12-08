@@ -117,7 +117,7 @@ test('special and jump require a fresh press and the special recharges', () => {
   for (let i = 0; i < 320; i++) run.step(beat, { ...neutral, jump: true, special: true })
   assert.deepEqual(
     run.drainEffects().map((e) => e.type),
-    ['jump', 'special'],
+    ['jump', 'special', 'land'],
   )
   run.step(beat, neutral)
   run.step(beat, { ...neutral, special: true })
