@@ -6,10 +6,10 @@ import { cabinet } from '../store/cabinet'
 import { controls } from '../systems/input'
 import { audio } from '../systems/audio'
 import { enemyPose, fighterPose, originalFoe } from '../systems/fighterAnimation'
+import { createStreetBackdrop } from './streetBackdrop'
 
 export class StreetScene extends Phaser.Scene {
-  private bg!: Phaser.GameObjects.Image
-  private backgroundEnd!: Phaser.GameObjects.Image
+  private backdrop!: Phaser.GameObjects.Container
   private floor!: Phaser.GameObjects.Graphics
   private ink!: Phaser.GameObjects.Graphics
   private sweep!: Phaser.GameObjects.Text
@@ -27,8 +27,7 @@ export class StreetScene extends Phaser.Scene {
 
   create() {
     this.lastStage = -1
-    this.bg = this.add.image(0, 0, 'voltage-row').setOrigin(0).setDepth(-10)
-    this.backgroundEnd = this.add.image(0, 0, 'voltage-row-end').setOrigin(0).setDepth(-9)
+    this.backdrop = createStreetBackdrop(this)
     this.floor = this.add.graphics().setDepth(1)
     this.ink = this.add.graphics().setDepth(500)
     const style = {
@@ -70,13 +69,10 @@ export class StreetScene extends Phaser.Scene {
       return
     }
     if (this.lastStage !== run.stage) {
-      this.bg.setTexture(run.district.art)
-      this.backgroundEnd.setTexture(run.district.art + '-end')
       this.lastStage = run.stage
       cabinet.stageChanged()
     }
-    this.bg.x = -Math.round(run.camera)
-    this.backgroundEnd.x = this.bg.x + run.district.width - this.backgroundEnd.width
+    this.backdrop.x = -Math.round(run.camera)
     this.floor.clear()
     this.ink.clear()
     this.sweep.setVisible(false)
@@ -183,10 +179,6 @@ export class StreetScene extends Phaser.Scene {
   }
 
   private effect(e: Effect, run: Combat) {
-    if (e.type === 'stage') {
-      this.cameras.main.fadeIn(280, 15, 11, 26)
-      return
-    }
     if (e.type === 'backup') {
       this.backupSign.setAlpha(1)
       this.tweens.add({ targets: this.backupSign, alpha: 0, delay: 850, duration: 220 })

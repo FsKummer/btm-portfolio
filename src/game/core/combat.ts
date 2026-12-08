@@ -1,4 +1,4 @@
-import { districts, enemies, fighters, isBoss, strideLength } from '../data/cabinet.ts'
+import { districts, districtStarts, enemies, fighters, isBoss, streetEnd, strideLength } from '../data/cabinet.ts'
 import type { ActorKind, FighterId, Foe } from '../data/cabinet.ts'
 
 export const VIEW_W = 640
@@ -6,6 +6,8 @@ export const VIEW_H = 320
 export const LANE_TOP = 218
 export const LANE_BOTTOM = 302
 const LANE_Y_SCALE = 0.75
+const ENTRY_X = 78
+const CAMERA_ANCHOR = 220
 export const RUN_SECONDS = 7 * 60
 export const SPECIAL_RECHARGE = 4.5
 export const combatTime = {
@@ -46,7 +48,6 @@ type Cue =
   | 'slam'
   | 'wave'
   | 'backup'
-  | 'stage'
   | 'win'
   | 'lose'
 export type Effect = ({ type: 'hit'; impact: Impact } | { type: Cue }) & {
@@ -126,7 +127,7 @@ export class Combat {
     this.player = {
       id: 0,
       kind: id,
-      x: 78,
+      x: ENTRY_X,
       y: 265,
       face: 1,
       hp: this.fighter.hp,
@@ -203,12 +204,13 @@ export class Combat {
 
     const length = Math.max(1, Math.hypot(input.x, input.y))
     const pace = this.fighter.pace * (this.swingTime > 0 && !this.jumpTime ? 0.45 : 1)
-    const left = this.gate ? this.camera + 16 : 14
-    const right = this.gate ? this.camera + VIEW_W - 16 : this.district.width - 14
+    const left = this.gate ? this.camera + 16 : districtStarts[this.stage] + 14
+    const right = this.gate ? this.camera + VIEW_W - 16 : streetEnd - 14
     const nextX = clamp(this.player.x + (input.x / length) * pace * dt, left, right)
     const nextY = clamp(this.player.y + (input.y / length) * pace * LANE_Y_SCALE * dt, LANE_TOP, LANE_BOTTOM)
     // Undo the lane's vertical foreshortening to measure travel along the ground.
-    const distance = Math.hypot(nextX - this.player.x, (nextY - this.player.y) / LANE_Y_SCALE)
+    const travelX = nextX - this.player.x
+    const distance = Math.hypot(travelX, (nextY - this.player.y) / LANE_Y_SCALE)
     const lastWalk = this.walkDistance
     this.walkDistance = distance > 0 && this.jumpTime === 0 ? this.walkDistance + distance : 0
     this.player.x = nextX
@@ -257,20 +259,33 @@ export class Combat {
         return
       }
     }
-    if (!this.gate) {
-      this.camera = clamp(this.player.x - 220, 0, this.district.width - VIEW_W)
-      const wave = this.district.waves[this.wave]
-      if (wave && this.player.x >= wave.at) {
-        this.gate = true
-        this.wave++
-        this.backup = wave.backup
-        this.emit('wave')
-        this.spawnEnemies(wave.foes)
-      } else if (!wave && this.player.x >= this.district.width - 40 && this.stage < districts.length - 1) {
-        this.stage++
-        this.checkpoint = { score: this.score, remaining: this.remaining }
-        this.resetDistrict()
-      }
+    if (!this.gate) this.scrollStreet(travelX)
+  }
+
+  private scrollStreet(travelX: number) {
+    const start = districtStarts[this.stage]
+    const nextStart = districtStarts[this.stage + 1]
+    const wave = this.district.waves[this.wave]
+    const end = start + this.district.width - VIEW_W
+    const lock = wave ? clamp(start + wave.at - CAMERA_ANCHOR, start, end) : nextStart ?? end
+    const target = clamp(this.player.x - CAMERA_ANCHOR, start, lock)
+    // Clearing a fight cannot move the view. Catch up to the fighter only as they walk.
+    const distance = target - this.camera
+    const pan = travelX * (1 + 0.65 * Math.min(1, Math.abs(distance) / 100))
+    this.camera += clamp(distance, Math.min(0, pan), Math.max(0, pan))
+    if (wave && this.player.x >= start + wave.at && this.camera >= lock) {
+      this.gate = true
+      this.wave++
+      this.backup = wave.backup
+      this.emit('wave')
+      this.spawnEnemies(wave.foes)
+    } else if (
+      !wave && nextStart !== undefined &&
+      this.player.x >= nextStart + ENTRY_X && this.camera + VIEW_W / 2 >= nextStart
+    ) {
+      this.stage++
+      this.checkpoint = { score: this.score, remaining: this.remaining }
+      this.startDistrict()
     }
   }
 
@@ -493,21 +508,9 @@ export class Combat {
     }
     this.score = this.checkpoint.score
     this.remaining = this.checkpoint.remaining
-    this.resetDistrict()
-  }
-
-  private resetDistrict() {
-    this.wave =
-      this.camera =
-      this.swingTime =
-      this.recovery =
-      this.jumpTime =
-      this.combo =
-      this.comboTime =
-      this.specialTime =
-      this.specialFlash =
-      this.invincible =
-        0
+    this.camera = districtStarts[this.stage]
+    Object.assign(this.player, { x: this.camera + ENTRY_X, y: 265, face: 1, hurt: 0 })
+    this.swingTime = this.recovery = this.jumpTime = this.specialFlash = this.invincible = 0
     this.gate = this.pendingStrike = this.lastJump = this.lastSpecial = false
     this.backup = undefined
     this.kickAge = -1
@@ -516,9 +519,13 @@ export class Combat {
     this.attackStep = 0
     this.walkDistance = 0
     this.foes = []
-    Object.assign(this.player, { x: 78, y: 265, face: 1, hp: this.player.maxHp, hurt: 0 })
+    this.startDistrict()
+  }
+
+  private startDistrict() {
+    this.wave = this.combo = this.comboTime = this.specialTime = 0
+    this.player.hp = this.player.maxHp
     this.noticeTime = 2.4
-    this.emit('stage')
   }
 
   private finish(outcome: 'won' | 'lost', reason = '') {

@@ -138,6 +138,14 @@ export const districts: District[] = [
   },
 ]
 
+// Adjacent paintings share this strip of pavement in world space.
+export const DISTRICT_OVERLAP = 96
+export const districtStarts = [0]
+for (let i = 1; i < districts.length; i++) {
+  districtStarts.push(districtStarts[i - 1] + districts[i - 1].width - DISTRICT_OVERLAP)
+}
+export const streetEnd = districtStarts[districts.length - 1] + districts[districts.length - 1].width
+
 export const portfolio = {
   name: 'Felipe Kummer',
   role: 'Software engineer · Former LNG nautical officer',

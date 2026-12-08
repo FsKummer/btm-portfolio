@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Combat, combatTime, getUpTime, LANE_TOP, neutral } from '../src/game/core/combat.ts'
-import { districts, fighters } from '../src/game/data/cabinet.ts'
+import { districts, districtStarts, fighters } from '../src/game/data/cabinet.ts'
 import { enemyPose, fighterPose } from '../src/game/systems/fighterAnimation.ts'
 
 const dt = 1 / 60
@@ -41,11 +41,14 @@ test('lane travel advances the gait, walls count only unblocked travel, stopping
   assert.deepEqual(fighterPose(run), { texture: 'fuse', frame: 0 })
 })
 
-function street(id, stage = 0) {
+function street(id, stage = 0, wave = 0) {
   const run = new Combat(id)
   run.stage = stage
-  run.player.x = run.district.waves[0].at
-  run.step(dt, neutral)
+  run.wave = wave
+  run.camera = districtStarts[stage]
+  run.player.x += run.camera
+  while (!run.gate && run.outcome === 'playing') run.step(dt, { ...neutral, x: 1 })
+  run.drainEffects()
   return run
 }
 
@@ -135,11 +138,7 @@ test('a late jump kick can hit in front, while foes behind or in another lane st
 })
 
 test('a kick can interrupt a boss charge; a surviving boss recovers without awarding a knockout', () => {
-  const run = new Combat('brick')
-  run.stage = 1
-  run.wave = districts[1].waves.length - 1
-  run.player.x = run.district.waves[run.wave].at
-  run.step(dt, neutral)
+  const run = street('brick', 1, districts[1].waves.length - 1)
   const foe = run.boss
   Object.assign(foe, { x: run.player.x + 46, y: run.player.y, windup: 0.5 })
   run.step(dt, { ...neutral, jump: true })
@@ -190,11 +189,7 @@ test('the boot clears a low mite at the apex and connects on descent', () => {
 })
 
 test('the foreman telegraphs a lane charge and a jumpable slam, with different contact poses', () => {
-  const run = new Combat('fuse')
-  run.stage = 1
-  run.wave = districts[1].waves.length - 1
-  run.player.x = run.district.waves[run.wave].at
-  run.step(dt, neutral)
+  const run = street('fuse', 1, districts[1].waves.length - 1)
   const foe = run.boss
   Object.assign(foe, { x: run.player.x + 116, y: run.player.y, cooldown: 0 })
   run.step(dt, neutral)

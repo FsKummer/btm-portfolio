@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Combat, RUN_SECONDS, VIEW_W, neutral } from '../src/game/core/combat.ts'
-import { districts, fighters } from '../src/game/data/cabinet.ts'
+import { districts, districtStarts, fighters } from '../src/game/data/cabinet.ts'
 import { readPad } from '../src/game/systems/gamepad.ts'
 
 const beat = 1 / 60
@@ -49,6 +49,50 @@ test('the camera and district exit stay locked until an encounter is cleared', (
   assert.equal(run.stage, 0)
 })
 
+test('clearing a fight at either edge holds the view until the fighter walks', () => {
+  for (const screenX of [16, VIEW_W - 16]) {
+    const run = new Combat('volt')
+    // At the right edge of the first arena the fighter is already past the next wave marker.
+    while (!run.gate) run.step(beat, { ...neutral, x: 1 })
+    const locked = run.camera
+    run.player.x = locked + screenX
+    for (const foe of run.foes) Object.assign(foe, { hp: 0, down: 0.2 })
+    for (let i = 0; i < 60; i++) run.step(beat, neutral)
+    assert.equal(run.gate, false)
+    assert.equal(run.wave, 1)
+    assert.equal(run.camera, locked)
+    assert.equal(run.player.x - run.camera, screenX)
+    for (let i = 0; i < 400 && !run.gate; i++) {
+      const previousCamera = run.camera
+      run.step(beat, { ...neutral, x: 1 })
+      assert.ok(run.camera >= previousCamera && run.camera - previousCamera < 2 * run.fighter.pace * beat)
+      assert.ok(run.player.x - run.camera <= VIEW_W - 14)
+    }
+    assert.equal(run.wave, 2)
+    assert.equal(run.gate, true)
+  }
+})
+
+test('each district crossing preserves screen position, lane and a jump in progress', () => {
+  for (let stage = 0; stage < districts.length - 1; stage++) {
+    const run = new Combat('volt')
+    run.stage = stage
+    run.wave = run.district.waves.length
+    run.player.x = districtStarts[stage + 1] + 76
+    run.player.y = 229
+    run.camera = run.player.x - 220
+    run.step(beat, { ...neutral, jump: true })
+    for (let i = 0; i < 10; i++) run.step(beat, neutral)
+    const { x, y } = run.player, camera = run.camera, airborne = run.jumpTime
+    run.step(beat, { ...neutral, x: 1 })
+    assert.equal(run.stage, stage + 1)
+    assert.ok(Math.abs(run.player.x - x - run.fighter.pace * beat) < 0.00001)
+    assert.ok(Math.abs(run.player.x - run.camera - (x - camera)) < 1)
+    assert.equal(run.player.y, y)
+    assert.equal(run.jumpTime, airborne - beat)
+  }
+})
+
 test('a continue restores the district entry score, health and time', () => {
   const run = new Combat('brick')
   fight(run, () => run.stage === 1)
@@ -69,6 +113,7 @@ test('reinforcements flank the player and the same encounter stays locked until 
   run.wave = run.district.waves.findIndex((wave) => wave.backup)
   const wave = run.district.waves[run.wave]
   run.player.x = wave.at
+  run.camera = run.player.x - 220
   run.player.hp -= 20
   const hp = run.player.hp
   run.step(beat, neutral)
