@@ -8,6 +8,7 @@ export async function observeAudio(page) {
     const files = new WeakMap()
     const cuts = new Map(Object.entries(cues).flatMap(([cue, ranges]) => ranges.map(([offset]) => [offset, cue])))
     const tracks = [],
+      loopSeconds = {},
       effects = new Set()
     const arrayBuffer = Response.prototype.arrayBuffer
     Response.prototype.arrayBuffer = async function () {
@@ -27,7 +28,10 @@ export async function observeAudio(page) {
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       const file = files.get(this.buffer)
-      if (this.loop && file) tracks.push(file)
+      if (this.loop && file) {
+        tracks.push(file)
+        loopSeconds[file] = (this.loopEnd || this.buffer.duration) - this.loopStart
+      }
       if (file === 'street-foley.wav') effects.add(cuts.get(Math.round((args[1] || 0) * rate)))
       return start.apply(this, args)
     }
@@ -42,6 +46,7 @@ export async function observeAudio(page) {
     }
     window.cabinetAudioTest = {
       tracks,
+      loopSeconds,
       effects,
       state: () => meter?.context.state,
       peak: () => {

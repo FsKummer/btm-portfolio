@@ -205,14 +205,18 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
       .poll(() => page.evaluate(() => window.cabinetAudioTest.tracks))
       .toEqual([
         'insert-coin.mp3',
-        'voltage-run.mp3',
-        'rustwater.mp3',
+        'bitrot-brawl.mp3',
+        'midnight-harbor-brawl.mp3',
         'dock-enforcer.mp3',
-        'switchyard.mp3',
-        'kernel-panic.mp3',
+        'bitrot-brawl.mp3',
+        'midnight-harbor-brawl.mp3',
         'black-flag.mp3',
         'city-restored.mp3',
       ])
+    expect(await page.evaluate(() => window.cabinetAudioTest.loopSeconds)).toMatchObject({
+      'bitrot-brawl.mp3': 60,
+      'midnight-harbor-brawl.mp3': 60,
+    })
     const sounds = await page.evaluate(() => [...window.cabinetAudioTest.effects])
     expect(sounds).toEqual(
       expect.arrayContaining(['step', 'swing', 'jump', 'land', 'punch', 'kick', 'heavy', 'fall', 'special']),

@@ -22,7 +22,7 @@ function readSave(): Save {
 }
 const saved = readSave()
 audio.setMuted(saved.muted)
-const tracks: Track[] = ['voltage-run', 'rustwater', 'switchyard', 'kernel-panic']
+const tracks: Track[] = ['bitrot-brawl', 'midnight-harbor-brawl', 'bitrot-brawl', 'midnight-harbor-brawl']
 const firstHud = {
   score: 0,
   seconds: RUN_SECONDS,

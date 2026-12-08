@@ -2,10 +2,8 @@ import foley from '../data/foley.json'
 
 export type Track =
   | 'insert-coin'
-  | 'voltage-run'
-  | 'rustwater'
-  | 'switchyard'
-  | 'kernel-panic'
+  | 'bitrot-brawl'
+  | 'midnight-harbor-brawl'
   | 'dock-enforcer'
   | 'black-flag'
   | 'city-restored'
@@ -142,6 +140,8 @@ class CabinetAudio {
           level = ctx.createGain()
         source.buffer = decoded
         source.loop = true
+        // The two street songs have 32 bars at 128 BPM, followed by MP3 padding.
+        if (track === 'bitrot-brawl' || track === 'midnight-harbor-brawl') source.loopEnd = 60
         source.connect(level).connect(bus)
         source.onended = () => {
           source.disconnect()
