@@ -59,11 +59,11 @@ The finished WebP sheets are in `public/assets/sprites/`. To pack a new set of p
 
 The street soundtrack features two songs Felipe made with Eleven Music. “Bitrot Brawl” opens Voltage Row and returns in Switchyard Nine. “Midnight Harbor Brawl” plays at Rustwater Docks and in the Mainframe. Both loop every 32 bars at 128 BPM.
 
-The title, vault, and boss themes use emulated YM2612 FM and SN76489 pulse voices. Foreman Marcos enters to a half-time guitar riff. Captain Crashtooth gets a dotted sea march in D minor. The drum kit uses trimmed, 8-bit versions of Versilian Studios’ CC0 percussion recordings. [Songbook](scripts/score.py) · [Versilian Community Sample Library](https://versilian-studios.com/vcsl/)
+The title and fighter select share a 24-second FM funk loop. Foreman Marcos enters to an industrial dock groove and Captain Crashtooth gets a double-time pirate march. The vault opens to a short major-key fanfare. These four instrumentals were generated through the ElevenLabs MCP and ship in `public/assets/audio/elevenlabs/`.
 
-The combat mix layers the five **Hitstop Punch & Hit SFX – FREE Lite** sounds by yetiancai with Kenney’s CC0 footsteps, cloth and leather. Different cuts play for a jab, combo finisher, air kick, shoe landing and body fall. [Hitstop](https://yetiancai.itch.io/hitstop-punch-hit-sfx) · [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio)
+Nine ElevenLabs recordings cover punches, heavy hits, air kicks, takeoffs, landings, specials, boss slams, and the two menu buttons. The bank layers the combat recordings with the **Hitstop Punch & Hit SFX – FREE Lite** pack by yetiancai and Kenney’s CC0 footsteps, cloth and leather. The recordings in `scripts/audio/elevenlabs/` are trimmed to match the animation frames when the bank is built. [Hitstop](https://yetiancai.itch.io/hitstop-punch-hit-sfx) · [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio)
 
-To rebuild the FM score, install Game Music Emu (`libgme0` on Debian/Ubuntu, `game-music-emu` on Homebrew) and run `uv run scripts/compose.py`. Add a cue name to render one track. To rebuild the combat bank, run `uv run scripts/foley.py "/path/to/Hitstop-Punch-Hit-SFX-FREE-Lite.zip"`. The renderers cache the pinned CC0 source recordings locally. The game serves the finished music and effects from its own deployment.
+To rebuild the combat bank, run `uv run scripts/foley.py "/path/to/Hitstop-Punch-Hit-SFX-FREE-Lite.zip"`. The earlier FM score can be rendered with Game Music Emu and `uv run scripts/compose.py`. Its drums use Versilian Studios’ CC0 percussion recordings. The game serves all finished music and effects from its own deployment. [Songbook](scripts/score.py) · [Versilian Community Sample Library](https://versilian-studios.com/vcsl/)
 
 ## Verification
 

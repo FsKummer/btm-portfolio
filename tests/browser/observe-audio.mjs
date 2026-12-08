@@ -10,10 +10,11 @@ export async function observeAudio(page) {
     const tracks = [],
       loopSeconds = {},
       effects = new Set()
+    let bankReady = false
     const arrayBuffer = Response.prototype.arrayBuffer
     Response.prototype.arrayBuffer = async function () {
       const bytes = await arrayBuffer.call(this)
-      files.set(bytes, this.url.split('/').pop())
+      files.set(bytes, this.url.split('/assets/audio/')[1])
       return bytes
     }
     const decode = BaseAudioContext.prototype.decodeAudioData
@@ -22,6 +23,7 @@ export async function observeAudio(page) {
       const decoded = decode.call(this, bytes, ...rest)
       return decoded.then((buffer) => {
         files.set(buffer, file)
+        if (file === 'arcade-foley.wav') bankReady = true
         return buffer
       })
     }
@@ -32,7 +34,7 @@ export async function observeAudio(page) {
         tracks.push(file)
         loopSeconds[file] = (this.loopEnd || this.buffer.duration) - this.loopStart
       }
-      if (file === 'street-foley.wav') effects.add(cuts.get(Math.round((args[1] || 0) * rate)))
+      if (file === 'arcade-foley.wav') effects.add(cuts.get(Math.round((args[1] || 0) * rate)))
       return start.apply(this, args)
     }
     let meter
@@ -48,6 +50,7 @@ export async function observeAudio(page) {
       tracks,
       loopSeconds,
       effects,
+      bankReady: () => bankReady,
       state: () => meter?.context.state,
       peak: () => {
         if (!meter) return 0

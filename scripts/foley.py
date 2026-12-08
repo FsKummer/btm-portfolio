@@ -26,6 +26,8 @@ PACK = {
 SHOES = ("footstep_1", "footstep_3", "footstep_6")
 CLOTH = ("cloth_1", "cloth_3")
 FLOOR_TOUCH = "drop_leather"
+ELEVEN = Path(__file__).parent / "audio/elevenlabs"
+STUDIO_CUES = ("punch", "heavy", "kick", "jump", "land", "slam", "special", "select", "confirm")
 
 
 def build(zip_path):
@@ -36,6 +38,12 @@ def build(zip_path):
         sounds[name] = mono(recording("kenney", "addons/kenney rpg audio/" + name + ".ogg"), RATE)
     # This take has a long leading shuffle. Align its heel transient with the foot plant.
     sounds["footstep_3"] = sounds["footstep_3"][round(0.068 * RATE) :]
+    for name in STUDIO_CUES:
+        take = mono(ELEVEN / (name + ".mp3"), RATE)
+        # Keep the transient on the animation frame and remove trailing studio silence.
+        audible = np.flatnonzero(abs(take) > 0.035)
+        attack = np.flatnonzero(abs(take) > 0.1)[0] if name in ("select", "confirm") else audible[0]
+        sounds[name] = take[max(0, attack - round(0.002 * RATE)) : audible[-1] + round(0.07 * RATE)]
 
     def layer(name, gain, at=0, speed=1, lp=9000, hp=38, length=0.5, skip=0):
         original = sounds[name]
@@ -59,6 +67,10 @@ def build(zip_path):
 
     def cue(name, *layers, room=0.07):
         nonlocal end
+        if name in STUDIO_CUES:
+            speed = (1.0, 0.96, 1.045)[len(cues.get(name, []))]
+            layers = [(start, 0.28 * sound) for start, sound in layers]
+            layers.append(layer(name, 0.98, speed=speed, length=0.85))
         dry = np.zeros(max(start + len(a) for start, a in layers))
         for start, a in layers:
             dry[start : start + len(a)] += a
@@ -168,7 +180,9 @@ def build(zip_path):
             room=0.19,
         )
 
-    sf.write(AUDIO / "street-foley.wav", np.concatenate(pieces), RATE, subtype="PCM_16")
+    cue("select", room=0)
+    cue("confirm", room=0)
+    sf.write(AUDIO / "arcade-foley.wav", np.concatenate(pieces), RATE, subtype="PCM_16")
     dest = Path(__file__).resolve().parents[1] / "src/game/data/foley.json"
     entries = ",\n".join(f'    "{name}": {json.dumps(cuts)}' for name, cuts in cues.items())
     dest.write_text('{\n  "rate": ' + str(RATE) + ',\n  "cues": {\n' + entries + "\n  }\n}\n")

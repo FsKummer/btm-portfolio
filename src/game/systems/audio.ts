@@ -1,12 +1,14 @@
 import foley from '../data/foley.json'
 
-export type Track =
-  | 'insert-coin'
-  | 'bitrot-brawl'
-  | 'midnight-harbor-brawl'
-  | 'dock-enforcer'
-  | 'black-flag'
-  | 'city-restored'
+const soundtrack = {
+  'insert-coin': { file: 'elevenlabs/insert-coin.mp3', seconds: 24, gain: 1 },
+  'bitrot-brawl': { file: 'bitrot-brawl.mp3', seconds: 60, gain: 1 },
+  'midnight-harbor-brawl': { file: 'midnight-harbor-brawl.mp3', seconds: 60, gain: 1 },
+  'dock-enforcer': { file: 'elevenlabs/dock-enforcer.mp3', seconds: 32, gain: 0.85 },
+  'black-flag': { file: 'elevenlabs/black-flag.mp3', seconds: 25.6, gain: 0.93 },
+  'city-restored': { file: 'elevenlabs/city-restored.mp3', seconds: 16, gain: 0.95 },
+} as const
+export type Track = keyof typeof soundtrack
 type Foley = keyof typeof foley.cues
 type MenuSound = 'select' | 'confirm' | 'win' | 'lose'
 type Sound = Foley | 'enemySwing' | MenuSound
@@ -26,12 +28,31 @@ const levels: Record<Foley, number> = {
   step: 0.27,
   fall: 0.71,
   slam: 1.0,
+  select: 0.33,
+  confirm: 0.46,
 }
 
 async function decode(ctx: AudioContext, file: string) {
   const response = await fetch('/assets/audio/' + file)
   if (!response.ok) throw new Error('Audio unavailable: ' + file)
   return ctx.decodeAudioData(await response.arrayBuffer())
+}
+
+async function loadTrack(ctx: AudioContext, track: Track) {
+  const { file, seconds } = soundtrack[track]
+  const buffer = await decode(ctx, file)
+  const end = Math.min(buffer.length, Math.round(seconds * buffer.sampleRate))
+  const fade = Math.min(Math.round(0.004 * buffer.sampleRate), Math.floor(end / 2))
+  // Meet at zero across the loop seam while keeping the downbeat and bar length intact.
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const samples = buffer.getChannelData(ch)
+    for (let i = 0; i < fade; i++) {
+      const gain = (1 - Math.cos(Math.PI * i / fade)) / 2
+      samples[i] *= gain
+      samples[end - 1 - i] *= gain
+    }
+  }
+  return buffer
 }
 
 class CabinetAudio {
@@ -103,7 +124,7 @@ class CabinetAudio {
   private loadBank() {
     if (!this.ctx || this.bank || this.loadingBank || this.muted) return
     this.loadingBank = true
-    void decode(this.ctx, 'street-foley.wav')
+    void decode(this.ctx, 'arcade-foley.wav')
       .then((buffer) => {
         this.bank = buffer
       })
@@ -124,7 +145,7 @@ class CabinetAudio {
     this.pending = track
     let buffer = this.tracks.get(track)
     if (!buffer) {
-      buffer = decode(ctx, track + '.mp3')
+      buffer = loadTrack(ctx, track)
       this.tracks.set(track, buffer)
       // Decoded stereo stage loops are several MB each on a phone.
       if (this.tracks.size > 2) this.tracks.delete(this.tracks.keys().next().value!)
@@ -140,15 +161,14 @@ class CabinetAudio {
           level = ctx.createGain()
         source.buffer = decoded
         source.loop = true
-        // The two street songs have 32 bars at 128 BPM, followed by MP3 padding.
-        if (track === 'bitrot-brawl' || track === 'midnight-harbor-brawl') source.loopEnd = 60
+        source.loopEnd = Math.min(soundtrack[track].seconds, decoded.duration)
         source.connect(level).connect(bus)
         source.onended = () => {
           source.disconnect()
           level.disconnect()
         }
         level.gain.setValueAtTime(0, now)
-        level.gain.linearRampToValueAtTime(1, now + fade)
+        level.gain.linearRampToValueAtTime(soundtrack[track].gain, now + fade)
         source.start(now)
         const old = this.playing
         if (old) {
@@ -169,7 +189,7 @@ class CabinetAudio {
     const ctx = this.ctx,
       output = this.master
     if (!ctx || !output || this.muted || this.paused || ctx.state !== 'running') return
-    if (sound === 'select' || sound === 'confirm' || sound === 'win' || sound === 'lose') {
+    if (sound === 'win' || sound === 'lose' || (!this.bank && (sound === 'select' || sound === 'confirm'))) {
       this.menuTone(ctx, output, sound)
       return
     }

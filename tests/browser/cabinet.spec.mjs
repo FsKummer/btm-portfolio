@@ -107,7 +107,10 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
   await expect(page.getByRole('button', { name: 'Open portfolio vault' })).toHaveCount(0)
   if (checkAudio) {
     await page.keyboard.press('Shift')
-    await expect.poll(() => page.evaluate(() => window.cabinetAudioTest.tracks)).toContain('insert-coin.mp3')
+    await expect
+      .poll(() => page.evaluate(() => window.cabinetAudioTest.tracks))
+      .toContain('elevenlabs/insert-coin.mp3')
+    await expect.poll(() => page.evaluate(() => window.cabinetAudioTest.bankReady())).toBe(true)
   }
   if (mode === 'gamepad') {
     await padPress(page, 9)
@@ -119,6 +122,10 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     await page.getByRole('button', { name: 'Hit the streets' }).tap()
   } else {
     await page.keyboard.press('Enter')
+    if (checkAudio) {
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('ArrowLeft')
+    }
     if (guest) await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('Enter')
   }
@@ -204,23 +211,27 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     await expect
       .poll(() => page.evaluate(() => window.cabinetAudioTest.tracks))
       .toEqual([
-        'insert-coin.mp3',
+        'elevenlabs/insert-coin.mp3',
         'bitrot-brawl.mp3',
         'midnight-harbor-brawl.mp3',
-        'dock-enforcer.mp3',
+        'elevenlabs/dock-enforcer.mp3',
         'bitrot-brawl.mp3',
         'midnight-harbor-brawl.mp3',
-        'black-flag.mp3',
-        'city-restored.mp3',
+        'elevenlabs/black-flag.mp3',
+        'elevenlabs/city-restored.mp3',
       ])
     expect(await page.evaluate(() => window.cabinetAudioTest.loopSeconds)).toMatchObject({
       'bitrot-brawl.mp3': 60,
       'midnight-harbor-brawl.mp3': 60,
+      // Resampling a 48 kHz master for the device can change its length by one sample.
+      'elevenlabs/insert-coin.mp3': expect.closeTo(24, 4),
+      'elevenlabs/dock-enforcer.mp3': expect.closeTo(32, 4),
+      'elevenlabs/black-flag.mp3': expect.closeTo(25.6, 4),
+      'elevenlabs/city-restored.mp3': expect.closeTo(16, 4),
     })
     const sounds = await page.evaluate(() => [...window.cabinetAudioTest.effects])
-    expect(sounds).toEqual(
-      expect.arrayContaining(['step', 'swing', 'jump', 'land', 'punch', 'kick', 'heavy', 'fall', 'special']),
-    )
+    const requiredSounds = ['select', 'confirm', 'step', 'swing', 'jump', 'land', 'punch', 'kick', 'heavy', 'fall', 'special']
+    expect(sounds).toEqual(expect.arrayContaining(requiredSounds))
     expect(sounds).not.toContain(undefined)
   }
   const resume = page.getByRole('link', { name: 'Download résumé' })
