@@ -1,0 +1,156 @@
+import { expect, test } from '@playwright/test'
+
+async function installPad(page) {
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }))
+    window.arcadeTestPad = { mapping: 'standard', connected: true, axes: [0, 0], buttons }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [window.arcadeTestPad] })
+  })
+}
+function setPad(page, buttons, right = false) {
+  return page.evaluate(
+    ({ buttons, right }) => {
+      window.arcadeTestPad.axes[0] = Number(right)
+      window.arcadeTestPad.buttons.forEach((b, i) => {
+        b.pressed = b.touched = buttons.includes(i)
+        b.value = Number(b.pressed)
+      })
+    },
+    { buttons, right },
+  )
+}
+async function padPress(page, button) {
+  await setPad(page, [button])
+  await page.waitForTimeout(90)
+  await setPad(page, [])
+  await page.waitForTimeout(90)
+}
+async function touchDriver(page) {
+  const cdp = await page.context().newCDPSession(page)
+  const center = async (selector, fraction = 0.5) => {
+    const box = await page.locator(selector).boundingBox()
+    return { x: box.x + box.width * fraction, y: box.y + box.height / 2 }
+  }
+  const pad = await center('.direction-pad', 0.85)
+  const attack = await center('.action-strike'),
+    jump = await center('.action-jump'),
+    special = await center('.action-special')
+  let live = new Map()
+  return async (right, leap, burst, hit = true) => {
+    const next = new Map()
+    if (right) next.set(1, pad)
+    if (hit) next.set(2, attack)
+    if (leap) next.set(3, jump)
+    if (burst) next.set(4, special)
+    const points = (m) => [...m].map(([id, point]) => ({ id, ...point }))
+    for (const id of live.keys()) {
+      if (!next.has(id)) {
+        live.delete(id)
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: points(live) })
+      }
+    }
+    for (const [id, p] of next) {
+      if (!live.has(id)) {
+        live.set(id, p)
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(live) })
+      }
+    }
+    live = next
+  }
+}
+
+test('finish the campaign through the cabinet controls and reopen the earned vault', async ({ page }, info) => {
+  const mode = info.project.name,
+    errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  if (mode === 'gamepad') await installPad(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Bitrot Brawl' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Download résumé' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open portfolio vault' })).toHaveCount(0)
+  if (mode === 'gamepad') {
+    await padPress(page, 9)
+    await padPress(page, 15)
+    await padPress(page, 0)
+  } else if (mode === 'touch') {
+    await page.getByRole('button', { name: 'Start game' }).tap()
+    await page.locator('[data-fighter="2"]').tap()
+    await page.getByRole('button', { name: 'Hit the streets' }).tap()
+  } else {
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+  }
+  await expect(page.getByRole('meter', { name: 'Health' })).toBeVisible({ timeout: 30_000 })
+  if (mode === 'gamepad') await padPress(page, 9)
+  else if (mode === 'touch') await page.getByRole('button', { name: 'Pause game' }).tap()
+  else await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'PAUSED' })).toBeVisible()
+  const remaining = await page.locator('.time-hud').innerText()
+  await page.waitForTimeout(1100)
+  expect(await page.locator('.time-hud').innerText()).toBe(remaining)
+  if (mode === 'gamepad') await padPress(page, 0)
+  else if (mode === 'touch') await page.getByRole('button', { name: 'Resume' }).tap()
+  else await page.keyboard.press('Escape')
+  const driveTouch = mode === 'touch' ? await touchDriver(page) : null
+  if (mode === 'keyboard') await page.keyboard.down('j')
+  let moved = false,
+    tick = 0,
+    sawBoss = false
+  const stages = new Set(),
+    started = Date.now()
+  while (Date.now() - started < 200_000) {
+    const screen = await page.evaluate(() => ({
+      district: document.querySelector('.bezel span')?.textContent,
+      walk: !!document.querySelector('.go,.district-intro'),
+      boss: !!document.querySelector('.boss-meter'),
+      won: !!document.querySelector('.won'),
+      lost: !!document.querySelector('.lost'),
+    }))
+    if (screen.won || screen.lost) break
+    stages.add(screen.district)
+    if (screen.boss) sawBoss = true
+    const jump = tick % 5 === 2,
+      special = tick % 7 === 3
+    if (driveTouch) await driveTouch(screen.walk, jump, special)
+    else if (mode === 'gamepad')
+      await setPad(page, [2, ...(jump ? [0] : []), ...(special ? [1] : [])], screen.walk)
+    else {
+      if (moved !== screen.walk) {
+        if (screen.walk) await page.keyboard.down('ArrowRight')
+        else await page.keyboard.up('ArrowRight')
+      }
+      if (jump) await page.keyboard.press('k')
+      if (special) await page.keyboard.press('l')
+    }
+    moved = screen.walk
+    tick++
+    await page.waitForTimeout(200)
+  }
+  if (driveTouch) await driveTouch(false, false, false, false)
+  if (mode === 'gamepad') await setPad(page, [])
+  if (mode === 'keyboard') {
+    await page.keyboard.up('j')
+    await page.keyboard.up('ArrowRight')
+  }
+  await expect(page.getByRole('heading', { name: 'CITY SAVED!' })).toBeVisible()
+  expect([...stages]).toEqual(['Voltage Row', 'Rustwater Docks', 'The Mainframe'])
+  expect(sawBoss).toBe(true)
+  const resume = page.getByRole('link', { name: 'Download résumé' })
+  const pdf = await page.request.get(await resume.getAttribute('href'))
+  expect(pdf.ok()).toBeTruthy()
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
+  await expect(page.getByRole('link', { name: 'felipe.s.kummer@gmail.com' })).toHaveAttribute(
+    'href',
+    'mailto:felipe.s.kummer@gmail.com',
+  )
+  await expect(page.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+    'href',
+    'https://linkedin.com/in/felipe-kummer-dev',
+  )
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/FsKummer')
+  await page.reload()
+  await page.getByRole('button', { name: 'Open portfolio vault' }).click()
+  await expect(resume).toBeVisible()
+  expect(errors).toEqual([])
+  console.log(mode + ' clear in ' + Math.round((Date.now() - started) / 1000) + ' seconds')
+})

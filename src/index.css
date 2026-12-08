@@ -1,0 +1,72 @@
+:root {
+  font-family: 'IBM Plex Mono', monospace;
+  color: #f6eddf;
+  background: #121116;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --pixel: 'Press Start 2P', monospace;
+  --paper: #f6eddf;
+  --muted: #aaa5af;
+  --coral: #ff704b;
+  --gold: #f7c273;
+  --mint: #8ad9b1;
+  --line: #39363e;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 300px;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+a {
+  color: inherit;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #ffd47c;
+  outline-offset: 4px;
+  z-index: 5;
+}
+button:active:not(:disabled) {
+  translate: 0 1px;
+}
+button,
+h1,
+h2,
+p {
+  margin: 0;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+::selection {
+  background: #f68763;
+  color: #171118;
+}
+.pixel-icon {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  mask-image: url('/assets/ui/controls.png');
+  mask-size: 1900% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: url('/assets/ui/controls.png');
+  -webkit-mask-size: 1900% 100%;
+  -webkit-mask-repeat: no-repeat;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}

@@ -1,0 +1,63 @@
+# Bitrot Brawl
+
+![The Bitrot Brawl arcade cabinet, with Captain Crashtooth looming over Neon Harbor](docs/cabinet.webp)
+
+Neon Harbor, 199X. Captain Crashtooth, a giant pirate cockroach, has hijacked the city's mainframe. Pick Fuse, Volt, or Brick. Brawl through Voltage Row and Rustwater Docks, then face the captain in the computer core. Victory opens Felipe Kummer's portfolio vault with his résumé, email, LinkedIn, and GitHub.
+
+A credit gives you five minutes of active play. Each fighter has a different speed, health pool, and attack power. Clear the enemies in your lane and follow the **GO** arrow to advance. A knockout lets you retry the current district. The unlock, best score, and sound preference are saved in the browser.
+
+## Controls
+
+| Action | Keyboard | Standard gamepad | Touch |
+| --- | --- | --- | --- |
+| Move and change lanes | Arrow keys or WASD | Left stick or D-pad | Slide the directional pad |
+| Strike or chain a combo | Hold J | Hold X / west face button | Hold HIT |
+| Jump and dodge | K or Space | A / south face button | JUMP |
+| Area special | L | B / east face button | SP |
+| Pause or resume | Esc or P | Start | Pause button |
+
+In menus, use the arrows to navigate and Enter to confirm. On a controller, use the D-pad and the south button. Arcade sticks with raw mappings use axes 0–1, action buttons 0–2, and Start on button 9 or 7. Keyboard-encoded sticks can send the listed keys. The touch pad supports simultaneous movement and attacks in both orientations.
+
+## Run locally
+
+Use Node 24. The version used for development is pinned in `.nvmrc`.
+
+```sh
+npm ci
+npm run dev
+```
+
+`npm run build` produces the static site in `dist/`. Use `npm run preview` to play the production build locally. Vercel can build the repository with its Vite preset.
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `src/components/game/` | Cabinet, menus, control reference, touch pad, and Phaser host |
+| `src/game/core/` | Combat simulation, timing, encounters, and game bootstrap |
+| `src/game/scenes/` | Asset loading and Phaser rendering |
+| `src/game/data/` | Fighters, enemies, districts, and portfolio data |
+| `src/game/store/` | Cabinet state, unlock, and preferences |
+| `src/game/systems/` | Keyboard, touch, Gamepad API, and Web Audio |
+| `public/assets/` | Optimized artwork, animation sheets, audio, and résumé |
+| `scripts/` | Original score source and artwork prompts |
+
+The title screen loads first. Phaser and the combat assets load when the player enters the streets. Fonts, music, and illustrations are served with the game.
+
+## Art and music
+
+The marquee, wordmark, fighter and enemy animation sheets, and three district backdrops were created for this game with ImageGen. The complete prompts are in [the art manifest](scripts/art-prompts.json).
+
+The five original music cues use FM leads, bass, chord stabs, arpeggios, and synthesized drums. The music renderer contains the note patterns for every cue. To rebuild the MP3s, run `uv run scripts/compose.py`. Combat and menu sound effects are synthesized at runtime.
+
+## Verification
+
+```sh
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:browser
+```
+
+The browser tests play through all three districts using keyboard events, simultaneous touch contacts, and an emulated standard controller. They check pause, the final boss, the résumé download, the contact links, and reopening the vault after a reload. Set `BRAWL_TEST_URL` to exercise an existing deployment.
