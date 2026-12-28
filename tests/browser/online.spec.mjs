@@ -79,7 +79,13 @@ test('share a room across browsers, choose fighters, sync combat and pause, and 
           window.WebSocket = class extends WebSocket {
             constructor(url, protocols) {
               super(url, protocols)
-              if (new URL(url).pathname === '/api/relay') window.relays.push(this)
+              if (new URL(url).pathname !== '/api/relay') return
+              window.relays.push(this)
+              // The first message is a replay offset. The next comes from our teammate.
+              let received = 0
+              this.addEventListener('message', () => {
+                if (++received === 2) this.synced = true
+              })
             }
           }
         })
@@ -163,8 +169,22 @@ test('share a room across browsers, choose fighters, sync combat and pause, and 
       await expect(page.locator('.health-name')).toHaveText(['1PBrick', '2PRoxy'], { timeout: 30000 })
     }
     if (relay) {
+      const before = await Promise.all(pages.map((page) => page.evaluate(() => window.relays.length)))
       await host.evaluate(() => window.relays.at(-1).close())
-      await expect.poll(() => guest.evaluate(() => window.relays.length)).toBeGreaterThan(1)
+      await Promise.all(
+        pages.map((page, i) =>
+          page.waitForFunction(
+            (count) => window.relays.length > count && window.relays.at(-1).synced,
+            before[i],
+            { timeout: 9000 },
+          ),
+        ),
+      )
+      // A slow reconnect can automatically pause either player's game.
+      for (const resume of [button(host, 'Resume'), button(guest, t.resume)]) {
+        if ((await resume.isVisible()) && (await resume.isEnabled())) await resume.click()
+      }
+      for (const page of pages) await expect(page.getByRole('dialog')).toHaveCount(0)
     }
     if (touch) await guest.locator('.action-special').tap()
     else if (pad)
