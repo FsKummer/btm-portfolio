@@ -16,7 +16,8 @@ export function mountGame(parent: HTMLDivElement) {
     autoFocus: false,
     audio: { noAudio: true },
     input: { keyboard: false, mouse: false, touch: false },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // StreetScene fits the camera to the arena without changing the combat coordinates.
+    scale: { mode: Phaser.Scale.NONE },
     scene: [BootScene, StreetScene],
   })
 }

@@ -1,0 +1,283 @@
+.configure {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 10px;
+  min-height: 30px;
+  color: var(--mint);
+  background: #192522;
+  border: 1px solid #36584d;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.configure:hover {
+  border-color: currentColor;
+  background: #21322e;
+}
+.pause-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.pause-settings .configure {
+  flex: auto;
+  min-height: 38px;
+}
+.deck-head .device-tabs {
+  margin-left: auto;
+}
+.control-deck .deck-head {
+  flex-wrap: wrap;
+  row-gap: 5px;
+  padding-block: 7px;
+}
+.control-deck .key-group {
+  flex-wrap: wrap;
+  min-width: min-content;
+}
+.control-deck kbd {
+  white-space: nowrap;
+}
+.control-deck .pad-key {
+  width: auto;
+  padding-inline: 5px;
+  min-width: 26px;
+  border-radius: 10px;
+}
+.control-deck .pad-key:has(.pad-symbol) {
+  padding-inline: 0;
+  border-radius: 50%;
+}
+.dialog.control-editor {
+  width: min(715px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(18px, 3vw, 32px);
+}
+.dialog.control-editor h2 {
+  font-size: clamp(15px, 2vw, 23px);
+  margin-bottom: 18px;
+}
+.editor-devices,
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.editor-devices button,
+.editor-row,
+.editor-row button,
+.fixed-inputs,
+.edit-actions,
+.edit-status {
+  display: flex;
+  align-items: center;
+}
+.editor-devices button {
+  justify-content: center;
+  min-height: 42px;
+  gap: 10px;
+  background: #19161e;
+  border: 1px solid #514650;
+  color: #c7beca;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.editor-devices button[aria-pressed='true'] {
+  background: #3d2c2b;
+  border-color: var(--coral);
+  color: #ffa17a;
+  box-shadow: inset 0 -2px var(--coral);
+}
+.editor-devices .pixel-icon {
+  font-size: 18px;
+}
+.editor-devices small {
+  color: var(--mint);
+  font-size: 10px;
+}
+.dialog .edit-instruction,
+.edit-status,
+.fixed-inputs {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dialog .edit-instruction {
+  margin: 16px 0 12px;
+}
+.editor-row {
+  background: #18151d;
+  border: 1px solid #403741;
+}
+.editor-row + .editor-row {
+  margin-top: 6px;
+}
+.editor-row button {
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 44px;
+  gap: 5px;
+}
+.editor-row .main-binding {
+  justify-content: space-between;
+  flex: 1;
+}
+.editor-row .alternate {
+  border-left: 1px solid #403741;
+}
+.editor-row kbd {
+  min-width: 40px;
+  height: 28px;
+  white-space: nowrap;
+}
+.editor-row .pad-symbol {
+  font-size: 19px;
+}
+.editor-row button:hover,
+.editor-row button:focus,
+.editor-devices button:hover {
+  background: #322a34;
+}
+.editor-row button:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: -1px;
+}
+.editor-row button[aria-pressed='true'] {
+  outline: 2px solid var(--mint);
+  outline-offset: -1px;
+  background: #1a302a;
+}
+.editor-row button[aria-pressed='true'] kbd {
+  background: var(--mint);
+  color: #151219;
+}
+.control-editor:has(.editor-row [aria-pressed='true']) .edit-instruction,
+.edit-status {
+  color: var(--mint);
+}
+.fixed-inputs {
+  min-height: 46px;
+  margin-top: 6px;
+  padding-inline: 10px;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 2px 6px;
+  color: #c9bdce;
+}
+.fixed-inputs .pad-symbol {
+  font-size: 16px;
+}
+.edit-status {
+  margin: 12px 0;
+  min-height: 28px;
+  justify-content: space-between;
+  gap: 8px;
+}
+.edit-status button,
+.reset-bindings {
+  color: var(--paper);
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+  padding: 5px 0;
+  font-size: 12px;
+}
+.edit-status button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.edit-actions {
+  border-top: 1px solid #4b414e;
+  gap: 12px;
+  padding-top: 16px;
+  justify-content: space-between;
+}
+.edit-actions .primary {
+  margin-left: auto;
+}
+.reset-bindings span {
+  color: var(--gold);
+  font-size: 18px;
+  vertical-align: middle;
+}
+.connect-pad {
+  padding: 46px 10px;
+  text-align: center;
+  color: var(--paper);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.connect-pad .pixel-icon {
+  display: block;
+  margin: 0 auto 15px;
+  color: var(--gold);
+  font-size: 42px;
+}
+@media (max-width: 680px) {
+  .editor-grid {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .dialog.control-editor {
+    max-height: calc(100dvh - 20px);
+    padding: 15px;
+  }
+  .dialog.control-editor h2 {
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .editor-row button {
+    min-height: 38px;
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .editor-row + .editor-row {
+    margin-top: 4px;
+  }
+  .editor-devices {
+    gap: 6px;
+  }
+  .editor-devices button {
+    font-size: 10px;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 5px;
+  }
+  .editor-devices small {
+    width: 100%;
+    font-size: 9px;
+  }
+  .dialog .edit-instruction {
+    margin: 10px 0;
+  }
+  .edit-status,
+  .fixed-inputs {
+    font-size: 11px;
+    margin-block: 4px;
+    min-height: 28px;
+  }
+  .edit-actions {
+    padding-top: 10px;
+  }
+  .deck-head .configure {
+    font-size: 10px;
+    gap: 6px;
+    padding: 3px 7px;
+  }
+  .deck-head .device-tabs {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+}

@@ -1,0 +1,373 @@
+[data-seat='0'] {
+  --seat: #ff946e;
+}
+[data-seat='1'] {
+  --seat: #7febff;
+}
+.marquee .coop-start {
+  color: #a2f3ff;
+  border-color: #5498ae;
+  background: #132635f5;
+  box-shadow:
+    inset 0 -2px #244456,
+    0 3px #090d1b;
+}
+.marquee .coop-start:hover {
+  color: #fff;
+  background: #22465b;
+}
+.dialog.team-setup {
+  width: min(660px, 100%);
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.team-ports,
+.team-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.team-ports {
+  margin: 18px 0 15px;
+}
+.port-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px;
+  background: #19161e;
+  border: 1px solid #413845;
+  border-top: 2px solid var(--seat);
+}
+.port-card h3 {
+  font: 13px var(--pixel);
+  color: var(--seat);
+  margin: 2px 0 7px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.port-card h3 i {
+  height: 8px;
+  flex: 1;
+  background: repeating-linear-gradient(-55deg, #40374555 0 3px, #403745 3px 6px);
+}
+.port-card .configure {
+  min-height: 35px;
+  margin-top: 5px;
+}
+.port-option {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 42px;
+  padding: 8px 10px;
+  gap: 9px;
+  text-align: left;
+  background: #25212b;
+  border: 1px solid #514a56;
+  color: #c6bfcf;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.port-option[aria-pressed='true'],
+.port-option:hover {
+  color: var(--seat);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--seat) 10%, #19161e);
+}
+.port-option .pixel-icon {
+  font-size: 17px;
+}
+.port-option i {
+  margin-left: auto;
+  font-style: normal;
+}
+.dialog .port-help {
+  color: #b9b1c3;
+  font-size: 12px;
+}
+.dialog .missing {
+  color: var(--gold);
+}
+.team-setup .primary:disabled {
+  background: #483e4e;
+  color: #bbb1c2;
+  box-shadow: 0 3px #130e19;
+  border: 1px solid #645969;
+  cursor: default;
+}
+.coop .boss-bonus {
+  color: var(--gold);
+}
+@container (max-width: 640px) {
+  .coop .difficulty-hint {
+    display: none;
+  }
+}
+.coop .team-tags {
+  position: absolute;
+  z-index: 2;
+  left: 6px;
+  top: 6px;
+  display: flex;
+  gap: 3px;
+}
+.team-tags b {
+  background: var(--seat);
+  color: #1b1720;
+  font: 9px var(--pixel);
+  padding: 6px 5px;
+  box-shadow: 2px 2px #120e19;
+}
+.team-roster {
+  flex: 1;
+  gap: 10px;
+}
+.seat-pick {
+  display: flex;
+  background: #1a151f;
+  border: 1px solid #54475a;
+  border-left: 3px solid var(--seat);
+  color: var(--seat);
+  min-width: 0;
+}
+.seat-pick button {
+  border: none;
+  background: transparent;
+  font-size: 21px;
+  padding: 5px 9px;
+}
+.seat-pick button:hover,
+.seat-pick button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--seat) 10%, #19161e);
+}
+.seat-pick .pick-name {
+  min-width: 0;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  font: 10px var(--pixel);
+  gap: 10px;
+  text-transform: uppercase;
+}
+.pick-name strong {
+  font-weight: 400;
+}
+.pick-name span {
+  min-width: 0;
+  color: var(--paper);
+}
+.pick-name small {
+  display: block;
+  color: #c5bbcc;
+  margin-top: 5px;
+  font:
+    10px 'IBM Plex Mono',
+    monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.coop .fighter-hud {
+  width: 26%;
+  border-left-color: var(--seat);
+}
+.coop .player-status[data-seat='1'] .fighter-hud {
+  left: auto;
+  right: max(10%, 54px);
+}
+.immersive.coop .player-status[data-seat='1'] .fighter-hud {
+  right: max(13%, 93px);
+}
+.coop .health-name b,
+.coop .pickup-hint strong {
+  color: var(--seat);
+}
+.coop [data-seat='1'] .health-bar i {
+  background: linear-gradient(#a6faff 0 33%, #45c5e8 34%);
+}
+.coop .pickup-hint,
+.coop .combo,
+.coop .throw-hint,
+.ko-label {
+  font-size: clamp(6px, 1cqw, 12px);
+  white-space: nowrap;
+}
+.coop .throw-hint,
+.ko-label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+}
+.ko-label {
+  padding: 8px;
+  color: var(--gold);
+  font-family: var(--pixel);
+  background: #17121bee;
+  line-height: 1.5;
+}
+.coop .pickup-hint {
+  left: 3%;
+  transform: none;
+  top: max(17%, calc(4% + clamp(46px, 6cqw, 70px)));
+}
+.coop .go {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  top: max(26%, 71px);
+  padding: 0.45em 0.55em;
+  background: #181421dc;
+  font-size: clamp(8px, 1.8cqw, 21px);
+  white-space: nowrap;
+}
+.coop .combo {
+  left: 3%;
+  color: var(--seat);
+  top: max(28%, 73px);
+  font-size: clamp(13px, 1.9cqw, 27px);
+}
+.coop [data-seat='1'] :is(.combo, .pickup-hint) {
+  right: 3%;
+  left: auto;
+}
+@media (min-width: 761px) {
+  .immersive.in-game.coop .scoreboard {
+    right: auto;
+    left: 50%;
+    top: max(12%, 47px);
+    transform: translateX(-50%);
+  }
+}
+.immersive.coop .score {
+  height: auto;
+  padding: 6px;
+  font-size: clamp(7px, 0.8cqw, 11px);
+}
+@media (max-width: 900px) {
+  .coop .roster-actions {
+    flex-wrap: wrap;
+  }
+  .team-roster {
+    flex-basis: 100%;
+  }
+  .coop .roster-actions .primary {
+    margin-left: auto;
+  }
+}
+@media (max-width: 600px) {
+  .team-ports {
+    gap: 6px;
+  }
+  .port-card {
+    padding: 9px 5px;
+  }
+  .port-option {
+    font-size: 10px;
+    padding: 6px;
+    gap: 5px;
+  }
+  .port-option .pixel-icon {
+    font-size: 13px;
+  }
+  .port-card .configure {
+    font-size: 9px;
+    gap: 5px;
+    padding: 4px;
+  }
+  .seat-pick button {
+    padding: 4px;
+  }
+  .seat-pick .pick-name {
+    gap: 6px;
+    font-size: 8px;
+  }
+  .coop .health-name {
+    font-size: clamp(6px, 1.35cqw, 8px);
+    gap: 3px;
+  }
+  .coop .fighter-hud:has(.weapon-count) {
+    min-width: 0;
+    width: 29%;
+  }
+  .coop .weapon-count {
+    font-size: 5px;
+  }
+  .coop .pause-control,
+  .immersive.in-game.coop .pause-control,
+  .immersive.in-game.coop .screen-size {
+    width: 25px;
+    height: 27px;
+  }
+  .coop .player-status[data-seat='1'] .fighter-hud {
+    right: 11%;
+  }
+  .immersive.coop .player-status[data-seat='1'] .fighter-hud {
+    right: 11%;
+  }
+  .coop .pickup-hint {
+    top: max(17%, 45px);
+  }
+  .coop .time-hud {
+    left: 45%;
+    font-size: 8px;
+  }
+  .coop .time-hud .pixel-icon {
+    display: none;
+  }
+  .coop .team-tags {
+    top: 3px;
+    left: 3px;
+  }
+  .team-tags b {
+    font-size: 7px;
+    padding: 4px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .coop.touch-capable.in-game:not(.immersive) .cabinet-page {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .coop.touch-capable.in-game:not(.immersive) .cabinet {
+    width: min(100vw, 200svh);
+  }
+  .coop .roster-actions {
+    flex-wrap: nowrap;
+  }
+  .team-roster {
+    flex-basis: 0;
+  }
+  .seat-pick .pick-name {
+    font-size: 8px;
+    gap: 6px;
+    padding: 4px;
+  }
+  .seat-pick button {
+    padding: 3px;
+  }
+  .pick-name small {
+    font-size: 8px;
+  }
+}
+
+@media (orientation: portrait) {
+  .immersive.in-game.coop .pause-control {
+    right: 2%;
+  }
+}
+@media (max-width: 600px) and (orientation: landscape) {
+  .immersive.in-game.coop .pause-control {
+    right: calc(2.6% + 30px);
+  }
+  .immersive.coop .player-status[data-seat='1'] .fighter-hud {
+    right: max(15%, 68px);
+  }
+  .immersive.coop .time-hud {
+    left: 43%;
+  }
+}

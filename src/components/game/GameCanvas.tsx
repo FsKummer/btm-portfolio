@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import type Phaser from 'phaser'
+import { useLanguage } from './useLanguage'
 import { cabinet } from '../../game/store/cabinet'
 
 export function GameCanvas() {
+  const { t } = useLanguage()
   const node = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let cancelled = false
@@ -19,7 +21,5 @@ export function GameCanvas() {
       game?.destroy(true)
     }
   }, [])
-  return (
-    <div className="game-canvas" ref={node} role="img" aria-label="Neon Harbor side-scrolling brawler arena" />
-  )
+  return <div className="game-canvas" ref={node} role="img" aria-label={t.arenaImage} />
 }

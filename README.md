@@ -4,22 +4,113 @@
 
 ![The Bitrot Brawl arcade cabinet, with Captain Crashtooth looming over Neon Harbor](docs/cabinet.webp)
 
-Neon Harbor, 199X. Captain Crashtooth, a giant pirate cockroach, has hijacked the city's mainframe. Pick Fuse, Volt, Brick, or Roxy. Fight through Voltage Row, break Foreman Marcos’s blockade at Rustwater Docks, and cross Switchyard Nine to reach the captain in the computer core. Victory opens Felipe Kummer's portfolio vault with his résumé, email, LinkedIn, and GitHub.
+Neon Harbor, 199X. Felipe Kummer is fixing one last bug when a giant pirate cockroach kicks in his door. Captain Crashtooth wants Felipe’s code, and he’s taking Felipe to the Mainframe. Officer Vega is looking after Felipe’s cat. She’s perched on Vega’s shoulder. Can you bring Felipe home?
 
-A credit gives you seven minutes of active play across four districts and 19 encounters. Each fighter has a different speed, health pool, and attack power. Rebel can reach you with a long side kick. Switch and Foreman Marcos mark their lane before charging. Change lanes to dodge the charge or jump over a boss’s ground slam. When **BACKUP INBOUND** appears, watch both ends of the street. Clear each encounter and follow **GO** to advance. A knockout lets you retry the current district. The unlock, best score, and sound preference are saved in the browser.
+Choose **I’m in** to answer Vega’s call, then pick Fuse, Volt, Brick or Roxy. Fight through Voltage Row, break Foreman Marcos’s blockade at Rustwater Docks and cross Switchyard Nine to confront the captain. Free Felipe and he’ll hand you his résumé, LinkedIn, GitHub, email and an invitation to book 15 minutes with him. You can reopen the portfolio from the title screen after winning.
+
+The opening and rescue have voice acting and captions. Use **Auto** to toggle automatic playback, **Next** to move ahead, or **Skip intro** to go straight to fighter selection. Esc and the controller’s back button skip the current scene. Reduced motion starts with automatic playback off. Neither scene uses any of your seven minutes.
+
+A credit gives you seven minutes of active play across four districts and 19 encounters. Clear each encounter and follow **GO** to advance. A knockout lets you retry the current district at the same difficulty. The browser saves your vault unlock, best score, sound setting and difficulty.
+
+## Local co-op
+
+Choose **Local co-op** on the title screen. Connect two controllers or use one controller and a keyboard. Press a button on each controller so it appears in the game. Select a different device on either player’s card to swap assignments.
+
+1. Choose **Customize** under **1P** or **2P**. Pick a move and press the new button on that player’s device. This browser saves separate settings for both players. The first player shares their settings with solo play.
+2. Choose **Start co-op**. After the intro, each player can move left or right to pick a fighter. Both can choose the same hero. Pick the difficulty together and choose **Hit the streets**.
+3. Follow the orange **1P** and cyan **2P** markers. Move forward together to scroll the street. Each player has their own health, special, combo, equipment and controller vibration. Attacks and thrown weapons pass through teammates. Whoever grabs a pickup gets it.
+
+The team shares seven minutes and one score. Clear a wave to bring a fallen teammate back with 35% health. If both go down, retry from the district entrance with both players’ original equipment. Running out of time restarts the campaign.
+
+Either player can pause to change controls or open **Player devices**. Disconnecting a controller pauses the game. Reconnect it or assign another available device, then choose **Resume**.
+
+## Choose your language
+
+Use the globe in the top bar to choose **English**, **Português (Brasil)** or **Español (México)**. With a controller, move left from **Start game** and press the south button. You can also switch languages from the pause menu. The game remembers your choice on this browser and defaults to English.
+
+Changing languages during a cutscene replays the current line in the new language. Changing during a fight keeps your health, timer, equipment and progress. Menus, controls, story dialogue, captions, special moves, street prompts and the portfolio use the chosen language. The download button follows the current language, even if you switch while the portfolio is open. English downloads Felipe’s original résumé. Brazilian Portuguese and Mexican Spanish each have a translated one-page PDF.
+
+## Choose your difficulty
+
+On Player Select, use left and right to choose a fighter, up to raise the difficulty and down to lower it. Press Enter or the controller’s south button to start. You can also tap a fighter, a difficulty and **Hit the streets**. The first run defaults to Normal.
+
+| Difficulty | Solo enemies | Co-op enemies | Co-op boss HP | What to expect |
+| --- | ---: | ---: | ---: | --- |
+| Easy | 53 | 72 | +25% | Smaller crews, slower attacks and more health back between fights |
+| Normal | 72 | 100 | +50% | Rivals circle behind you and stagger their attacks |
+| Hard | 91 | 128 | +75% | Bosses bring backup and attackers time hits for your landing |
+| Extreme | 110 | 153 | +100% | Larger crews cut you off, dodge extended kicks and recover faster |
+
+In co-op, each encounter brings more enemies, with up to six fighting at once. Foreman Marcos and Captain Crashtooth have extra health and guards. From Normal up, they also recover faster between attacks. Regular enemies keep their usual health.
+
+Watch both sides of the street. A Byte Hound crouches before it pounces. An Arc Wasp fires from a distance, then flies in close. Change lanes, jump or use a special to escape. After a knockdown on Normal or higher, a **BRACED** boss can take another kick without falling until their next attack.
+
+Hold Strike to chain a jab, cross and uppercut, or tap again during a punch to queue the next one. Steer left or right to change targets. A hit interrupts your swing and pushes you back. Heavy blows and three quick hits knock you down. You stand up automatically with a short window of protection. You can queue a counter while getting up.
+
+## Specials
+
+Press **L**, **B** on a controller or **SP** on touch. Each special recharges in 4.5 seconds, breaks nearby containers and clears nearby Arc Wasp bolts.
+
+| Fighter | Move | Effect |
+| --- | --- | --- |
+| Fuse | Crossfire | A flaming uppercut sets nearby enemies ablaze and knocks them down. |
+| Volt | Short Circuit | Lightning from her kick wraps around each nearby enemy, briefly stunning them before they fall. |
+| Brick | Pile Driver | His fist splits the pavement and launches nearby enemies into the air. They crash down in a cloud of dust. |
+| Roxy | Sonic Boom | A purple soundwave launches standing enemies across the fight. They drop their weapons, and those close to Roxy take damage. |
+
+## Street pickups
+
+Smash a wooden crate or red barrel with two punches, an uppercut, a low air kick, a special or a weapon. Food and weapons stay on the pavement. Move beside a drop until its name appears, then tap **Strike** to crouch, take it and stand up. If you’re already holding Strike for a combo, release it and tap again. A hit before your hand reaches the ground interrupts the pickup.
+
+Wirepunk, REX, Bruiser and Rebel can carry bats and pipes. Higher difficulties arm more rivals and make them look farther for loose weapons. Watch for the backswing, then switch lanes or jump and strike. A knockdown makes either fighter drop their weapon. Tap Strike to reclaim yours as you stand up or a rival can grab it. Hit a rival before their hand reaches the pavement to interrupt the pickup.
+
+Keep your distance from REX in the first Normal fight and he’ll throw his bat. Change lanes or jump to dodge it. A hit knocks you down and makes you drop your own weapon too. Rush in to bait a swing, or hit him during the windup to stop the throw.
+
+Press **I** with a bat or pipe in hand to throw it in the direction you’re facing. The first enemy it hits goes down and drops any weapon they’re carrying. Whoever throws it, the weapon lands on the pavement even if it misses. Either side can pick it up again with all its remaining hits.
+
+| Pickup | Effect |
+| --- | --- |
+| Apple | Restores up to 14 HP |
+| Burger | Restores up to 24 HP |
+| Chicken | Restores up to 32 HP |
+| Ramen | Restores up to 40 HP |
+| Bat | Six hits, faster swings and more knockback |
+| Steel pipe | Five hits, longer reach and higher damage |
+
+Food stays on the street at full health. Strike swings your current weapon. The counter beside your fighter’s name drops once per swing that hits an enemy, even if you hit a whole crowd. Misses and smashing containers cost nothing. Picking up a new weapon replaces the current one. A continue restores the supplies and weapon you had when you entered that district.
 
 ## Controls
+
+Choose **Customize** on the control deck or in **How to play**, or **Customize controls** while paused. Pick **Keyboard** or **Gamepad**, select a move, then press the new key or button. Movement and jump each have two editable keyboard shortcuts. Press Esc or wait eight seconds to cancel a change.
+
+Reusing a button swaps the two assignments. **Undo** reverses the last edit, including **Restore defaults** for the selected device. The browser automatically saves separate preferences for the keyboard, standard controllers and raw arcade sticks. A standard layout follows button positions when you switch between controller brands. Menu navigation and the left stick stay available.
+
+### Default buttons
 
 | Action | Keyboard | Standard gamepad | Touch |
 | --- | --- | --- | --- |
 | Move and change lanes | Arrow keys or WASD | Left stick or D-pad | Slide the directional pad |
-| Strike or chain a combo | Hold J | Hold X / west face button | Hold HIT |
+| Strike or chain a combo | Tap or hold J | Tap or hold X / west face button | Tap or hold HIT |
+| Pick up a nearby item | Tap J | Tap X | Tap HIT |
+| Throw a held weapon | I | Y / north face button | THROW |
 | Jump and dodge | K or Space | A / south face button | JUMP |
 | Air kick and knock down enemies | Jump, then J | A, then X | JUMP, then HIT |
 | Area special | L | B / east face button | SP |
 | Pause or resume | Esc or P | Start | Pause button |
 
-In menus, use the arrows to navigate and Enter to confirm. On a controller, use the D-pad and the south button. Arcade sticks with raw mappings use axes 0–1, action buttons 0–2, and Start on button 9 or 7. Keyboard-encoded sticks can send the listed keys. The touch pad supports simultaneous movement and attacks in both orientations.
+In menus, use the arrows to navigate and Enter to confirm. On a controller, use the D-pad and the south button. Arcade sticks with raw mappings use axes 0–1, action buttons 0–3, and Start on button 9 or 7. Keyboard-encoded sticks can send the listed keys. The touch pad supports simultaneous movement and attacks in both orientations.
+
+The control deck, help screen and pickup and throw prompts follow the controller you use. Press any button if the browser hasn't detected it yet. The game recognizes PlayStation, Xbox and Nintendo Switch layouts. Unidentified standard pads use the Xbox labels in the table, and raw arcade sticks use numbered buttons.
+
+On a DualSense, the defaults are **Square** to strike or pick up, **Cross** to jump, **Circle** for a special, **Triangle** to throw and **Options** to pause. In menus, use **Cross** to confirm and **Circle** to go back.
+
+The active gamepad gives a light pulse on each punch and a stronger impact on contact. Knockdowns have a separate landing thud. Each special follows the animation, from the rising flame of Crossfire to the three echoes of Sonic Boom. Pausing or switching controllers stops the pattern.
+
+Vibration depends on the browser and controller. The game uses the Gamepad API for dual rumble, trigger rumble or a single-motor pulse. Controls still work without vibration.
+
+### Fullscreen
+
+Select **Fullscreen** in the top bar or pause menu. The cabinet frame disappears and the camera adjusts to the screen while keeping both ends of the fight visible. For the largest play area on a phone, turn it sideways. On portrait and exceptionally wide displays, the extra space shows a dimmed backdrop. Use the expand icon or the pause menu to exit. Browsers that block native fullscreen still get a game that fills the browser viewport.
 
 ## Run locally
 
@@ -41,8 +132,9 @@ Pushing to `main` on GitHub triggers a Vercel production build. A successful bui
 | `src/components/game/` | Cabinet, menus, control reference, touch pad, and Phaser host |
 | `src/game/core/` | Combat simulation, timing, encounters, and game bootstrap |
 | `src/game/scenes/` | Asset loading and Phaser rendering |
-| `src/game/data/` | Fighters, enemies, districts, and portfolio data |
+| `src/game/data/` | Fighters, enemies, districts, street items, and portfolio data |
 | `src/game/store/` | Cabinet state, unlock, and preferences |
+| `src/game/i18n/` | English, Brazilian Portuguese and Mexican Spanish interface text, captions and image descriptions |
 | `src/game/systems/` | Keyboard, touch, Gamepad API, and Web Audio |
 | `public/assets/` | Optimized artwork, animation sheets, audio, and résumé |
 | `scripts/` | Original score, artwork prompts, and guest sprite atlas builder |
@@ -51,7 +143,11 @@ The title screen loads first. Phaser and the combat assets load when the player 
 
 ## Art and music
 
-The marquee, wordmark, cast illustrations, and four districts were drawn for Bitrot Brawl with ImageGen. The fighters share the original heroes’ ink outlines, modeled clothing and ground scale. The Street Brawler and Jump Kit poses provided the timing for the grounded walks, takeoffs, aerial kicks and knockdowns. [Art prompts](scripts/art-prompts.json)
+The marquee, wordmark, cast illustrations, six story panels and four districts were drawn for Bitrot Brawl with ImageGen. The fighters share the original heroes’ ink outlines, modeled clothing and ground scale. The Street Brawler and Jump Kit poses provided the timing for the grounded walks, takeoffs, aerial kicks and knockdowns. [Art prompts](scripts/art-prompts.json)
+
+The ElevenLabs story cast features Eric as Felipe, Sarah as Officer Vega and Roger as Captain Crashtooth. Run `uv run scripts/story_audio.py` to mix the dialogue, cat, keyboard, door, radio, chains and paper from `scripts/audio/elevenlabs/story/` into six clips per language in `public/assets/audio/story/`. Captions live in `src/game/i18n/` and playback controls in `src/components/game/Story.tsx`. The CV and contact destinations live in `src/game/data/cabinet.ts`.
+
+The three résumés are in `public/assets/docs/`. When updating the English PDF, edit the translations in `scripts/localize_cv.py` and run `uv run scripts/localize_cv.py` to rebuild both localized PDFs.
 
 Each district scrolls across one opaque panorama. Dock Road, the rail spur and Core Access mark the exits. The game clock pauses for the brief fade between districts.
 
@@ -59,11 +155,25 @@ Pozac created the six Street Brawler character designs and source animations. Ro
 
 The finished WebP sheets are in `public/assets/sprites/`. To pack a new set of painted PNG masters, run `uv run scripts/pack-street-cast.py /path/to/masters`. The packer takes six pairs of `<actor>-actions.png` and `<actor>-walk.png`, four `<hero>-air.png` sheets, `roxy-strikes.png`, `marcos-specials.png`, `original-strikes.png`, and `knockdowns.png`.
 
+To pack the extra punch and knockdown poses for Fuse, Volt and Brick, put `hero-punches.png` and `hero-falls.png` in the same directory and run `uv run scripts/pack-street-cast.py --hero-combat /path/to/masters`. Roxy uses the matching poses in her own sheet.
+
+Run `uv run scripts/pack-street-cast.py --items /path/to/masters` with `street-items.png`, `weapon-grips.png`, `crouch.png`, `hero-carry.png`, `hero-vault.png`, `hero-action.png`, `rival-grips.png`, `rival-carry.png` and `rival-loot.png` to pack the props, pickup animations and armed poses. Each frame’s hand position and weapon angle live in `src/game/data/weaponGrips.ts`. The Foley script mixes the wood, metal and pickup effects generated with Sound into the same bank.
+
+Byte Hound and Arc Wasp share a four-by-four ImageGen master with two rows per creature. Run `uv run scripts/pack-street-cast.py /path/to/creatures.png` to pack their sheets. The hound’s snarl and plasma shot were generated with Sound. The source WAVs in `scripts/audio/sound/` are mixed into the combat bank by the Foley script.
+
 The street soundtrack features two songs Felipe made with Eleven Music. “Bitrot Brawl” opens Voltage Row and returns in Switchyard Nine. “Midnight Harbor Brawl” plays at Rustwater Docks and in the Mainframe. Both loop every 32 bars at 128 BPM.
 
 The title and fighter select share a 24-second FM funk loop. Foreman Marcos enters to an industrial dock groove and Captain Crashtooth gets a double-time pirate march. The vault opens to a short major-key fanfare. These four instrumentals were generated through the ElevenLabs MCP and ship in `public/assets/audio/elevenlabs/`.
 
-Jabs rotate through three ElevenLabs recordings. The third punch in a combo uses one of three heavier hooks. Each recording is cut at contact to match the hit frame. Air kicks, takeoffs, landings, specials, boss slams and the two menu buttons also have ElevenLabs recordings. Other Foley layers use the **Hitstop Punch & Hit SFX – FREE Lite** pack by yetiancai and Kenney’s CC0 footsteps, cloth and leather. The ElevenLabs source takes are in `scripts/audio/elevenlabs/`. [Hitstop](https://yetiancai.itch.io/hitstop-punch-hit-sfx) · [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio)
+Each hero shouts the name of their special in the selected language. The extra Portuguese and Spanish takes are in `scripts/audio/elevenlabs/pt-BR/` and `scripts/audio/elevenlabs/es-MX/`. The combat bank keeps all versions ready so pausing to switch languages requires no download. The ElevenLabs performances use Harry for Fuse, Jessica for Volt, Callum for Brick and Laura for Roxy. The Foley script mixes each `<hero>-shout.mp3` with its matching effect so the voice and impact play together. The music and nearby effects dip during the shout.
+
+Each hero uses the same voice and pitch for their special and their eight combat reactions. Jabs and crosses rotate through three short grunts. Uppercuts have two stronger takes. Two pain grunts and a longer knockdown cry cover incoming damage. A miss still plays the punch effort and swish. Kicks, weapon swings and throws have no punch grunt.
+
+The jab, cross and uppercut each have a distinct ElevenLabs impact with three pitch variations. Each of the ten enemy types has two hit reactions and one knockout sound. A finishing blow plays the defeat cry once, with a bass accent and separate sounds for a dropped weapon and the fighter hitting the pavement. Crowd hits share the available volume, and the special shout takes priority.
+
+The new voice and creature takes live in `scripts/audio/elevenlabs/reactions/`. Wirepunk uses Liam, REX uses Charlie, Bruiser uses Brian, Rebel uses Chris, Switch uses Will and Foreman Marcos uses Adam. Captain Crashtooth combines Roger with a cockroach hiss. Glitch Mite, Byte Hound and Arc Wasp use ElevenLabs creature effects. The sound bank is built offline. Playing the game requires no ElevenLabs account or API key.
+
+Other Foley layers use the **Hitstop Punch & Hit SFX – FREE Lite** pack by yetiancai and Kenney’s CC0 footsteps, cloth and leather. [Hitstop](https://yetiancai.itch.io/hitstop-punch-hit-sfx) · [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio)
 
 To rebuild the combat bank, run `uv run scripts/foley.py "/path/to/Hitstop-Punch-Hit-SFX-FREE-Lite.zip"`. The earlier FM score can be rendered with Game Music Emu and `uv run scripts/compose.py`. Its drums use Versilian Studios’ CC0 percussion recordings. The game serves all finished music and effects from its own deployment. [Songbook](scripts/score.py) · [Versilian Community Sample Library](https://versilian-studios.com/vcsl/)
 
@@ -77,4 +187,4 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser tests play through all four districts using keyboard events, simultaneous touch contacts, and an emulated standard controller. They check pause, both boss encounters, the résumé download, the contact links, and reopening the vault after a reload. Set `BRAWL_TEST_URL` to exercise an existing deployment.
+Simulation tests clear each difficulty with each fighter and check flanking, attack timing, dodges, counters, disarming rivals, interrupted pickups, healing, throws and weapon wear. The browser tests play all four districts on Normal using keyboard events, simultaneous touch contacts and an emulated standard controller. Co-op tests play through the rescue with both device combinations and check individual remaps, vibration, disconnections and returning to solo play. The tests also check language selection and persistence, switching languages during a cutscene and a paused fight, all eight localized special shouts, the voiced opening, reduced motion, skipping, weapon pickups and throws, difficulty persistence, pause, retry and both bosses. They compare the downloaded résumés in all three languages with the PDF files and check contact and booking links and reopening the vault after a reload. Set `BRAWL_TEST_URL` to exercise an existing deployment.

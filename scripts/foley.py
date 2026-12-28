@@ -17,22 +17,17 @@ from scipy.signal import butter, sosfilt
 
 RATE = 24000
 PACK = {
-    "glove": "punch_medium_01",
     "boot": "kick_light_01",
     "air": "whoosh_light_01",
     "guard": "block_guard_01",
-    "freeze": "hitstop_freeze_01",
 }
 SHOES = ("footstep_1", "footstep_3", "footstep_6")
 CLOTH = ("cloth_1", "cloth_3")
 FLOOR_TOUCH = "drop_leather"
 ELEVEN = Path(__file__).parent / "audio/elevenlabs"
-STUDIO_CUES = ("kick", "jump", "land", "slam", "special", "select", "confirm")
-# Contact offsets in seconds after mono() removes leading silence from each performance.
-PUNCH_TAKES = {
-    "punch": (("jab-a", 0.020), ("jab-b", 0.015), ("jab-c", 0.099)),
-    "heavy": (("hook-a", 0.175), ("hook-b", 0.071), ("hook-c", 0.171)),
-}
+HERO_SPEED = {"fuse": 1.06, "volt": 1.07, "brick": 0.915, "roxy": 1.02}
+STUDIO_CUES = ("kick", "jump", "land", "slam", "select", "confirm")
+FIGHT_TAKES = ("fist-swish", "jab", "snap", "cross", "uppercut", "uppercut-body", "knockout", "recoil", "tumble")
 
 
 def build(zip_path):
@@ -92,28 +87,43 @@ def build(zip_path):
         pieces.extend((clip, np.zeros(180)))
         end += len(clip) + 180
 
-    for name, takes in PUNCH_TAKES.items():
-        heavy = name == "heavy"
-        for take, contact in takes:
-            sounds[take] = mono(ELEVEN / (take + ".mp3"), RATE)
-            # Parallel midrange keeps the contact audible on a phone without clipping the low thud.
-            cut = {"skip": contact, "length": 0.24 if heavy else 0.14}
-            cue(
-                name,
-                layer(take, 0.80, hp=62, lp=7600, **cut),
-                layer(take, 0.85 if heavy else 0.38, hp=215, lp=3600, **cut),
-                room=0.055 if heavy else 0.025,
-            )
+    for take in FIGHT_TAKES:
+        sounds[take] = mono(ELEVEN / (take + ".mp3"), RATE)
+
+    # A disarmed weapon rattles on the street just after the hit.
+    for kind in ("bat", "pipe"):
+        name = kind + "-drop"
+        sounds[name] = mono(ELEVEN / (name + ".mp3"), RATE)
+        cue(kind + "Drop", layer(name, 0.83, at=0.105, speed=0.92, hp=180, lp=5500, length=0.39), room=0.03)
+
+    # Line up each ElevenLabs transient with first contact. The three strikes
+    # get progressively deeper and longer, with small variations across combos.
+    for pitch in (1, 0.955, 1.045):
+        cue(
+            "punch",
+            layer("jab", 1.1, skip=0.010, speed=1.14 * pitch, hp=62, length=0.135),
+            layer("snap", 0.47, skip=0.036, speed=1.08 * pitch, hp=360, length=0.09),
+            room=0.025,
+        )
+        cue(
+            "cross",
+            layer("cross", 0.92, skip=0.013, speed=pitch, hp=74, length=0.16),
+            layer("jab", 0.56, skip=0.010, speed=0.91 * pitch, lp=2300, length=0.17),
+            room=0.035,
+        )
+        cue(
+            "heavy",
+            layer("uppercut", 1, skip=0.005, speed=0.93 * pitch, hp=135, length=0.22),
+            layer("uppercut-body", 0.92, skip=0.030, speed=0.92 * pitch, length=0.27),
+            layer("snap", 0.46, skip=0.036, speed=0.83 * pitch, hp=540, length=0.12),
+            room=0.065,
+        )
+        cue("swing", layer("fist-swish", 0.95, skip=0.094, speed=2.06 * pitch, hp=520, length=0.10), room=0.02)
+        cue("fall", layer("tumble", 0.87, skip=0.165, speed=0.87 * pitch, lp=5600, length=0.36), room=0.11)
 
     for i, sole in enumerate(SHOES):
         cloth = CLOTH[i % 2]
         pitch = (1.07, 0.94, 1.00)[i]
-        cue(
-            "swing",
-            layer("air", 0.64, speed=1.33 - i * 0.09, hp=460, length=0.18),
-            layer(cloth, 0.22, 0.004, 1.35 + i * 0.07, 4700, 550, 0.115),
-            room=0.02,
-        )
         cue(
             "step",
             layer(sole, 0.72, speed=pitch, lp=4200, length=0.15),
@@ -126,15 +136,6 @@ def build(zip_path):
             layer(SHOES[(i + 1) % 3], 0.38, 0.032 + i * 0.008, 1.03, 3600, 110, 0.14),
             layer(cloth, 0.23, 0.048, 1.15, 4400, 270, 0.17),
             weight(86 + i * 4, 0.29, 0.033),
-        )
-        cue(
-            "fall",
-            layer(FLOOR_TOUCH, 0.71, speed=0.73 + i * 0.04, lp=3400, skip=0.105),
-            layer("boot", 0.34, 0.013, 0.73, 1900, 55, 0.18),
-            layer(cloth, 0.38, 0.057, 0.86, 4300, 240, 0.23),
-            layer(sole, 0.21, 0.116, 1.15, 3000, 130, 0.14),
-            weight(66 + i * 3, 0.40, 0.055),
-            room=0.12,
         )
     for i in range(2):
         cloth, sole = CLOTH[i], SHOES[i]
@@ -155,25 +156,11 @@ def build(zip_path):
         )
         cue(
             "hurt",
-            layer("glove", 0.68, speed=0.9 + i * 0.06, lp=5200),
-            layer("guard", 0.41, 0.004, 0.93, 6400, 500, 0.105),
-            layer(cloth, 0.37, 0.027, 0.89, 3900, 290, 0.2),
-            weight(108, 0.21, 0.034),
+            layer("recoil", 0.79, skip=0.022, speed=0.86 + i * 0.06, lp=5700, length=0.14),
+            layer("jab", 0.6, skip=0.01, speed=0.82 + i * 0.06, lp=1900, length=0.2),
         )
-        cue(
-            "ko",
-            layer("freeze", 0.47, speed=0.93 + i * 0.08, lp=6000, hp=480, length=0.22),
-            layer(FLOOR_TOUCH, 0.26, 0.022, 0.79, 2200),
-            room=0.035,
-        )
-        cue(
-            "special",
-            layer("air", 0.67, speed=0.72 + i * 0.05, hp=180),
-            layer(cloth, 0.42, 0.01, 1.35, 4800, 350, 0.12),
-            layer("freeze", 0.24, 0.067, 1.18, 5700, 700, 0.22),
-            layer("air", 0.37, 0.108, 1.42, 6600, 430, 0.15),
-            room=0.10,
-        )
+        # The knockout adds a short bass accent under the connecting strike.
+        cue("ko", layer("knockout", 0.78, speed=1 + i * 0.07, lp=3200, length=0.31), room=0.035)
         cue(
             "slam",
             layer("boot", 0.86, speed=0.70, lp=4500),
@@ -184,8 +171,154 @@ def build(zip_path):
             room=0.19,
         )
 
+    # Bake each shout into the effect. Leave the first transient intact, then
+    # pull the effect back under the voice so the syllables stay intelligible.
+    dubs = []
+
+    def special(hero, *effects, skip, length, voice_gain, consonant=1, room=0.07):
+        name = hero + "-shout"
+        sounds[name] = mono(ELEVEN / (name + ".mp3"), RATE)
+        shout = layer(name, voice_gain, at=0.06, speed=HERO_SPEED[hero], skip=skip, length=length, hp=90)
+        # Carry the softer initial S in Short Circuit and Sonic Boom through the blast.
+        if consonant > 1:
+            voice = shout[1]
+            voice *= np.interp(np.arange(len(voice)) / RATE, [0.09, 0.15], [consonant, 1])
+        for start, sound in effects:
+            time = (start + np.arange(len(sound))) / RATE
+            sound *= np.interp(time, [0.04, 0.09, length - 0.1, length], [1, 0.55, 0.55, 0.88])
+        cue(hero, *effects, shout, room=room)
+
+        # Preserve the original sound design and hero pitch, but let each dub finish its last syllable.
+        for language in ("pt-BR", "es-MX"):
+            key = language + "/" + hero
+            take = mono(ELEVEN / (key + "-shout.mp3"), RATE)
+            offset = {"pt-BR/roxy": 0.22, "pt-BR/brick": 0.12}.get(key, 0)
+            end_voice = np.flatnonzero(np.abs(take) > 0.018)[-1] / RATE
+            duration = (end_voice + 0.095 - offset) / HERO_SPEED[hero]
+            sounds[key] = take
+            dub = layer(key, voice_gain, at=0.06, speed=HERO_SPEED[hero], skip=offset, length=duration, hp=90)
+            dubs.append((key, effects, dub, room))
+
+    for take in ("fuse", "volt", "brick", "rubble", "roxy", "feedback"):
+        sounds[take] = mono(ELEVEN / (take + ".mp3"), RATE)
+    special(
+        "fuse",
+        layer("fuse", 1, skip=0.046, speed=0.91, length=0.86),
+        layer("fuse", 1.05, skip=0.05, speed=1.23, hp=680, length=0.63),
+        weight(72, 0.32, 0.067),
+        skip=0, length=1.11, voice_gain=1.04,
+    )
+    special(
+        "volt",
+        layer("volt", 1, skip=0.009, hp=75, lp=10400, length=0.94),
+        layer("volt", 0.37, at=0.13, speed=1.34, hp=960, length=0.58),
+        weight(61, 0.44, 0.085),
+        skip=0.018, length=1.1, voice_gain=1.5, consonant=1.75,
+    )
+    special(
+        "brick",
+        layer("brick", 0.94, skip=0.014, speed=1.08, length=1.22),
+        layer("rubble", 0.83, skip=0.008, hp=240, length=0.8),
+        weight(57, 0.42, 0.12),
+        skip=0, length=1.28, voice_gain=1.31,
+        room=0.12,
+    )
+    special(
+        "roxy",
+        layer("roxy", 0.92, length=1.12),
+        layer("feedback", 0.82, hp=120, speed=1.45, length=0.32),
+        layer("feedback", 0.55, at=0.19, hp=155, speed=1.12, length=0.37),
+        layer("feedback", 0.34, at=0.38, hp=185, speed=0.9, length=0.74),
+        weight(65, 0.31, 0.105),
+        skip=0.115, length=1.46, voice_gain=1.5, consonant=3.5,
+    )
     cue("select", room=0)
     cue("confirm", room=0)
+    for action in ("snarl", "zap", "crate", "barrel", "pickup"):
+        sounds[action] = mono(Path(__file__).parent / "audio/sound" / (action + ".wav"), RATE)
+    cue("snarl", layer("snarl", 0.8, speed=0.82, hp=100), layer("guard", 0.24, 0.02, 1.4, hp=900, length=0.12))
+    cue("zap", layer("zap", 0.86, hp=145), room=0.04)
+    cue("crate", layer("crate", 0.91, speed=0.94, hp=85), weight(90, 0.28, 0.035))
+    cue("barrel", layer("barrel", 0.91, speed=0.88, hp=70), weight(72, 0.32, 0.05))
+    cue("pickup", layer("pickup", 0.74, hp=210, length=0.38), room=0.02)
+    cue("bat", layer("crate", 0.62, speed=1.25, length=0.16), layer("boot", 0.77, speed=0.88, length=0.22))
+    cue("pipe", layer("barrel", 0.68, speed=1.42, length=0.22), layer("boot", 0.75, length=0.21))
+
+    def voice(take, start_ms, duration_ms, speed=1):
+        # Start points are measured from the trimmed onset of the ElevenLabs take.
+        if take not in sounds:
+            sounds[take] = mono(ELEVEN / "reactions" / (take + ".mp3"), RATE)
+        _, sample = layer(take, 1, skip=start_ms / 1000, length=duration_ms / 1000, speed=speed, hp=85)
+        sample[:72] *= np.linspace(0, 1, 72)
+        # Let a clipped exertion die away before the next punch in a fast chain.
+        tail = min(len(sample) // 3, round(0.085 * RATE))
+        sample[-tail:] *= np.linspace(1, 0, tail)
+        return 0, sample / np.max(abs(sample))
+
+    # Rotate three short efforts across the two light strikes, then give the
+    # uppercut its own stronger bark. Pain takes are separate from exertions.
+    for hero, punches, finishers, hits, down in (
+        ("fuse", [(0, 155), (707, 185), (2575, 175)], [(1700, 250), (3430, 240)],
+         [(0, 260), (635, 245)], (1650, 580)),
+        ("volt", [(5, 140), (382, 160), (1650, 165)], [(2280, 210), (965, 200)],
+         [(1370, 245), (530, 265)], (2235, 515)),
+        ("brick", [(0, 205), (640, 215), (2945, 220)], [(4180, 285), (3210, 315)],
+         [(10, 295), (645, 300)], (1440, 530)),
+        ("roxy", [(0, 185), (1635, 185), (3100, 180)], [(3670, 230), (2410, 230)],
+         [(10, 240), (605, 270)], (1450, 525)),
+    ):
+        # Keep the same vocal character as the special shouts.
+        speed = HERO_SPEED[hero]
+        for start, length in punches:
+            cue(hero + "Punch", voice(hero + "-punch", start, length, speed), room=0.025)
+        for start, length in finishers:
+            take = "brick-heavy" if hero == "brick" else hero + "-punch"
+            cue(hero + "Uppercut", voice(take, start, length, speed), room=0.04)
+        for start, length in hits:
+            cue(hero + "Hurt", voice(hero + "-hurt", start, length, speed), room=0.04)
+        cue(hero + "Down", voice(hero + "-hurt", *down, speed), room=0.08)
+
+    # Regular hits stay short enough to answer a jab. Only a knockout gets
+    # the long closing cry, including a second, insect-like layer for the captain.
+    sounds["carapace"] = mono(ELEVEN / "reactions" / "carapace.mp3", RATE)
+    for foe, speed, hits, knockout in (
+        ("punk", 1.14, [(0, 168), (1100, 172)], (2500, 530)),
+        ("rex", 0.99, [(24, 186), (825, 196)], (2675, 650)),
+        ("bruiser", 0.85, [(20, 224), (1135, 233)], (2100, 785)),
+        ("rebel", 1.05, [(30, 175), (1035, 185)], (2535, 590)),
+        ("switch", 1.19, [(0, 161), (610, 165)], (1325, 545)),
+        ("marcos", 0.93, [(15, 230), (1995, 225)], (2895, 990)),
+        ("captain", 0.88, [(0, 242), (1900, 225)], (2765, 1140)),
+    ):
+        for start, length in hits:
+            hit = voice(foe, start, length, speed)
+            if foe == "captain":
+                cue(foe + "Hit", hit, layer("carapace", 0.5, speed=1.33, length=0.2))
+            else:
+                cue(foe + "Hit", hit, room=0.04)
+        cry = voice("rebel-ko" if foe == "rebel" else foe, *knockout, speed)
+        if foe == "captain":
+            cue("captainKO", cry, layer("carapace", 0.52, at=0.105, speed=0.93, length=1.1), room=0.16)
+        else:
+            cue(foe + "KO", cry, room=0.11)
+
+    for foe, hits, knockout in (
+        ("mite", [(0, 145, 1), (185, 155, 1.13)], (0, 530, 1.16)),
+        ("hound", [(65, 215, 1.12), (95, 225, 0.93)], (0, 690, 0.92)),
+        ("wasp", [(5, 158, 1.12), (35, 160, 1.3)], (0, 580, 0.95)),
+    ):
+        for cut in hits:
+            cue(foe + "Hit", voice(foe + "-hit", *cut), room=0.035)
+        cry = voice(foe + "-ko", *knockout)
+        if foe == "wasp":
+            cue("waspKO", cry, layer("wasp-hit", 0.92, speed=0.8, length=0.55), room=0.08)
+        else:
+            cue(foe + "KO", cry, room=0.08)
+
+    # Append alternate voices so every other cue keeps its original offset.
+    for key, effects, dub, room in dubs:
+        cue(key, *effects, dub, room=room)
+
     sf.write(AUDIO / "arcade-foley.wav", np.concatenate(pieces), RATE, subtype="PCM_16")
     dest = Path(__file__).resolve().parents[1] / "src/game/data/foley.json"
     entries = ",\n".join(f'    "{name}": {json.dumps(cuts)}' for name, cuts in cues.items())

@@ -8,6 +8,8 @@ export async function observeAudio(page) {
     const files = new WeakMap()
     const cuts = new Map(Object.entries(cues).flatMap(([cue, ranges]) => ranges.map(([offset]) => [offset, cue])))
     const tracks = [],
+      story = [],
+      speaking = new Set(),
       loopSeconds = {},
       effects = new Set()
     let bankReady = false
@@ -34,6 +36,11 @@ export async function observeAudio(page) {
         tracks.push(file)
         loopSeconds[file] = (this.loopEnd || this.buffer.duration) - this.loopStart
       }
+      if (file?.startsWith('story/')) {
+        story.push(file)
+        speaking.add(this)
+        this.addEventListener('ended', () => speaking.delete(this), { once: true })
+      }
       if (file === 'arcade-foley.wav') effects.add(cuts.get(Math.round((args[1] || 0) * rate)))
       return start.apply(this, args)
     }
@@ -48,6 +55,8 @@ export async function observeAudio(page) {
     }
     window.cabinetAudioTest = {
       tracks,
+      story,
+      speaking,
       loopSeconds,
       effects,
       bankReady: () => bankReady,

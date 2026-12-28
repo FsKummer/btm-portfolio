@@ -2,12 +2,13 @@ import { neutral } from '../core/combat'
 import type { Controls } from '../core/combat'
 import { cabinet } from '../store/cabinet'
 import { audio } from './audio'
-import { readPad } from './gamepad'
+import { defaults, type CombatAction, type Direction } from './bindings'
+import { identifyPad, padProfile, pressed, readPad } from './gamepad'
+import { seats, type Seat, type Controller } from './team'
+import { CombatHaptics } from './haptics'
 
-export type Intent = 'left' | 'right' | 'up' | 'down' | 'confirm' | 'back' | 'pause'
-type Action = 'strike' | 'jump' | 'special'
-const gameKeys: Record<string, Action> = { KeyJ: 'strike', KeyK: 'jump', Space: 'jump', KeyL: 'special' }
-const directions: Record<string, Intent> = {
+export type Intent = Direction | 'confirm' | 'back' | 'pause'
+const menuKeys: Record<string, Direction> = {
   ArrowLeft: 'left',
   KeyA: 'left',
   ArrowRight: 'right',
@@ -17,73 +18,152 @@ const directions: Record<string, Intent> = {
   ArrowDown: 'down',
   KeyS: 'down',
 }
+const attacks = ['strike', 'jump', 'special', 'throw'] as const
+type Capture = {
+  device: 'keyboard' | 'gamepad'
+  accept: (button: string | number | null) => void
+}
+
+// Edge and release state belongs to a physical port, including when two pads have the same ID.
+class PadReader {
+  held = new Set<number>()
+  blocked = new Set<number>()
+  last = new Set<string>()
+
+  read(pad: Gamepad, seat: Seat, playing: boolean) {
+    const { bindings, partnerBindings, dialog } = cabinet.read()
+    const map = seat ? partnerBindings : bindings
+    const previous = this.held
+    this.held = new Set<number>()
+    pad.buttons.forEach((button, i) => {
+      if (pressed(button)) this.held.add(i)
+    })
+    for (const button of this.blocked) if (!this.held.has(button)) this.blocked.delete(button)
+    const input = readPad(pad, playing ? map : defaults, this.blocked)
+    const next = new Set<string>()
+    if (input.x < -0.45) next.add('left')
+    if (input.x > 0.45) next.add('right')
+    if (input.y < -0.45) next.add('up')
+    if (input.y > 0.45) next.add('down')
+    for (const name of ['confirm', 'back', 'start'] as const) if (input[name]) next.add(name)
+    const resume = map[padProfile(pad)].pause
+    const menuButton = resume === 0 || resume === 1 || (resume >= 12 && resume <= 15)
+    if (dialog === 'pause' && !menuButton && this.held.has(resume) && !this.blocked.has(resume))
+      next.add('start')
+    const last = this.last
+    this.last = next
+    const edge = (name: string) => next.has(name) && !last.has(name)
+    const button = [...this.held].find((i) => !previous.has(i))
+    return { input, edge, button }
+  }
+}
+
 class ControlsHub {
   private keys = new Set<string>()
   private touch: Controls = { ...neutral }
-  private pad: Controls = { ...neutral }
-  private taps = new Set<Action>()
-  private last = new Set<string>()
-  private blocked = new Set<string>()
+  private pads: Controls[] = [neutral, neutral]
+  private readers = new Map<number, PadReader>()
+  readonly haptics = [new CombatHaptics(), new CombatHaptics()]
+  private taps = new Set<CombatAction>()
+  private capture?: Capture
   private frame = 0
 
+  listen(capture: Capture) {
+    this.capture = capture
+    return () => {
+      this.capture = undefined
+    }
+  }
+
   clear() {
+    for (const motor of this.haptics) motor.stop()
     this.keys.clear()
     this.taps.clear()
     this.touch = { ...neutral }
-    this.pad = { ...neutral }
-    this.blocked = new Set(this.last)
+    this.pads = [neutral, neutral]
+    // A held menu button can have a completely different meaning in a fight.
+    for (const reader of this.readers.values()) reader.blocked = new Set(reader.held)
   }
 
   touchMove(x: number, y: number) {
     this.touch.x = x
     this.touch.y = y
   }
-  touchAction(action: Action, value: boolean) {
+  touchAction(action: CombatAction, value: boolean) {
     if (value && !this.touch[action]) this.taps.add(action)
     this.touch[action] = value
   }
 
-  sample(): Controls {
-    const key = (...codes: string[]) => codes.some((code) => this.keys.has(code))
+  sample(seat: Seat = 0): Controls {
+    const { team, bindings, partnerBindings } = cabinet.read()
+    const pad = this.pads[seat]
+    if (team && team[seat] !== 'keyboard') return pad
+    const map = (seat ? partnerBindings : bindings).keyboard
+    const key = (action: Direction | 'jump') =>
+      this.keys.has(map[action]) || this.keys.has(map[`${action}Alt`])
+    const action = (name: CombatAction) =>
+      this.keys.has(map[name]) || pad[name] || this.touch[name] || this.taps.has(name)
     const axes = (a: number, b: number, c: number) =>
       Math.abs(a) >= Math.abs(b) && Math.abs(a) >= Math.abs(c) ? a : Math.abs(b) >= Math.abs(c) ? b : c
     const result = {
-      x: axes(Number(key('KeyD', 'ArrowRight')) - Number(key('KeyA', 'ArrowLeft')), this.pad.x, this.touch.x),
-      y: axes(Number(key('KeyS', 'ArrowDown')) - Number(key('KeyW', 'ArrowUp')), this.pad.y, this.touch.y),
-      strike: key('KeyJ') || this.pad.strike || this.touch.strike || this.taps.has('strike'),
-      jump: key('KeyK', 'Space') || this.pad.jump || this.touch.jump || this.taps.has('jump'),
-      special: key('KeyL') || this.pad.special || this.touch.special || this.taps.has('special'),
+      x: axes(Number(key('right')) - Number(key('left')), pad.x, this.touch.x),
+      y: axes(Number(key('down')) - Number(key('up')), pad.y, this.touch.y),
+      strike: action('strike'),
+      throw: action('throw'),
+      jump: action('jump') || this.keys.has(map.jumpAlt),
+      special: action('special'),
     }
     this.taps.clear()
     return result
   }
 
-  attach(intent: (value: Intent) => void) {
+  attach(intent: (value: Intent, seat?: Seat) => void) {
     const play = () => cabinet.read().screen === 'play' && !cabinet.read().dialog
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return
-      const target = e.target instanceof HTMLElement ? e.target : null
-      if (target?.matches('input,textarea,select,[contenteditable="true"]')) return
-      cabinet.device('keyboard')
-      if (!e.repeat) audio.unlock()
-      if (e.code === 'Escape' || (e.code === 'KeyP' && cabinet.read().screen === 'play')) {
+      if (this.capture) {
         e.preventDefault()
-        if (!e.repeat) intent(e.code === 'Escape' ? 'back' : 'pause')
-        return
-      }
-      if (play()) {
-        if (e.code in gameKeys || e.code in directions) {
-          if (target?.closest('button,a') && (e.code === 'Space' || e.code === 'Enter')) return
-          e.preventDefault()
-          this.keys.add(e.code)
-          if (!e.repeat && gameKeys[e.code]) this.taps.add(gameKeys[e.code])
+        if (!e.repeat) {
+          if (e.code === 'Escape') this.capture.accept(null)
+          else if (this.capture.device === 'keyboard') {
+            cabinet.device('keyboard')
+            this.capture.accept(e.altKey || e.ctrlKey || e.metaKey ? '' : e.code)
+          }
         }
         return
       }
-      const direction = directions[e.code]
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      const target = e.target instanceof HTMLElement ? e.target : null
+      if (target?.matches('input,textarea,select,[contenteditable="true"]')) return
+      const state = cabinet.read()
+      const seat = state.team?.[1] === 'keyboard' ? 1 : 0
+      const assigned = !state.team || state.team[seat] === 'keyboard'
+      const map = (seat ? state.partnerBindings : state.bindings).keyboard
+      if (!state.team && state.device === 'gamepad') this.haptics[0].track([])
+      cabinet.device('keyboard')
+      if (!e.repeat) audio.unlock()
+      const menuKey = menuKeys[e.code] || e.code === 'Space' || e.code === 'Enter'
+      const pause = assigned && e.code === map.pause && (play() || (state.dialog === 'pause' && !menuKey))
+      if (e.code === 'Escape' || pause) {
+        e.preventDefault()
+        if (!e.repeat) intent(pause ? 'pause' : 'back')
+        return
+      }
+      if (play()) {
+        if (!assigned) return
+        if (Object.values(map).includes(e.code)) {
+          if (target?.closest('button,a') && (e.code === 'Space' || e.code === 'Enter')) return
+          e.preventDefault()
+          if (e.repeat) return
+          this.keys.add(e.code)
+          const attack = e.code === map.jumpAlt ? 'jump' : attacks.find((name) => map[name] === e.code)
+          if (attack) this.taps.add(attack)
+        }
+        return
+      }
+      const direction = menuKeys[e.code]
       if (direction) {
         e.preventDefault()
-        if (!e.repeat) intent(direction)
+        if (!e.repeat && (assigned || state.screen !== 'select' || state.dialog)) intent(direction, seat)
       } else if ((e.code === 'Enter' || e.code === 'Space') && !target?.closest('button,a')) {
         e.preventDefault()
         if (!e.repeat) intent('confirm')
@@ -91,19 +171,32 @@ class ControlsHub {
     }
     const onKeyUp = (e: KeyboardEvent) => this.keys.delete(e.code)
     const onPointer = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') cabinet.device('touch')
+      if (e.pointerType === 'touch') {
+        if (!cabinet.read().team) this.haptics[0].track([])
+        cabinet.device('touch')
+      }
       audio.unlock()
     }
     const pause = () => {
       this.clear()
+      this.capture?.accept(null)
       if (play()) cabinet.dialog('pause')
     }
     const visibility = () => {
       if (document.hidden) {
         pause()
         audio.hold(true)
-      } else audio.hold(cabinet.read().screen === 'play' && cabinet.read().dialog !== null)
+      } else {
+        const { screen, dialog } = cabinet.read()
+        audio.hold(
+          dialog !== null &&
+            (screen === 'play' || screen === 'intro' || screen === 'rescue' || dialog === 'language'),
+        )
+      }
     }
+    let lastPad: Controller | undefined
+    const matches = (a: Controller | undefined, b: Controller | undefined) =>
+      a?.index === b?.index && a?.id === b?.id && a?.mapping === b?.mapping
     const poll = () => {
       let pads: (Gamepad | null)[] = []
       try {
@@ -111,41 +204,75 @@ class ControlsHub {
       } catch {
         /* Embedded browser without gamepad access. */
       }
-      const all = pads.filter((p): p is Gamepad => p !== null && p.connected).map(readPad)
-      const active = all.find((p) => Object.values(p).some(Boolean))
-      const next = new Set<string>()
-      if (active) {
-        cabinet.device('gamepad')
-        if (active.x < -0.45) next.add('left')
-        if (active.x > 0.45) next.add('right')
-        if (active.y < -0.45) next.add('up')
-        if (active.y > 0.45) next.add('down')
-        for (const name of ['strike', 'jump', 'special', 'confirm', 'back', 'start'] as const)
-          if (active[name]) next.add(name)
-      }
-      for (const name of this.blocked) if (!next.has(name)) this.blocked.delete(name)
-      const edge = (name: string) => next.has(name) && !this.last.has(name) && !this.blocked.has(name)
-      const wasPlaying = play()
-      if (active && !document.hidden) {
-        if ([...next].some(edge)) audio.unlock()
-        if (edge('start')) intent(wasPlaying || cabinet.read().dialog === 'pause' ? 'pause' : 'confirm')
-        else if (!wasPlaying) {
-          for (const name of ['left', 'right', 'up', 'down', 'confirm', 'back'] as const)
-            if (edge(name)) intent(name)
+      const connected = pads.filter((p): p is Gamepad => !!p?.connected)
+      const previous = cabinet.read()
+      const changed =
+        connected.length !== previous.controllers.length ||
+        connected.some((p, i) => !matches(p, previous.controllers[i]))
+      if (changed) {
+        for (const old of previous.controllers) {
+          if (connected.some((p) => matches(p, old))) continue
+          this.readers.delete(old.index)
+          if (this.capture?.device === 'gamepad' && previous.team?.[previous.editorSeat] === old.index)
+            this.capture.accept(null)
         }
-        if (!wasPlaying && play()) next.forEach((name) => this.blocked.add(name))
+        cabinet.connected(connected.map(({ index, id, mapping }) => ({ index, id, mapping })))
       }
-      this.pad =
-        active && play()
-          ? {
-              x: active.x,
-              y: active.y,
-              strike: active.strike && !this.blocked.has('strike'),
-              jump: active.jump && !this.blocked.has('jump'),
-              special: active.special && !this.blocked.has('special'),
-            }
-          : { ...neutral }
-      this.last = next
+      const state = cabinet.read()
+      const { team, bindings, dialog } = state
+      const active = (pad: Gamepad) =>
+        pad.buttons.some(pressed) || Math.abs(pad.axes[0]) > 0.19 || Math.abs(pad.axes[1]) > 0.19
+      const lead = connected.find(active) ?? connected.find((p) => matches(p, lastPad)) ?? connected[0]
+      if (!matches(lead, lastPad)) {
+        if (!team && this.capture?.device === 'gamepad') this.capture.accept(null)
+        cabinet.controller(lead ? identifyPad(lead, bindings) : null)
+        lastPad = lead && { index: lead.index, id: lead.id, mapping: lead.mapping }
+      }
+      if (team) {
+        for (const seat of seats) {
+          const pad = connected.find((p) => p.index === team[seat])
+          this.haptics[seat].track(pad ? [pad] : [], pad)
+        }
+      } else {
+        this.haptics[0].track(connected, lead && active(lead) ? lead : undefined)
+        this.haptics[1].track([])
+      }
+
+      const wasPlaying = play()
+      const capture = this.capture
+      this.pads = [neutral, neutral]
+      for (const pad of connected) {
+        let reader = this.readers.get(pad.index)
+        if (!reader) {
+          reader = new PadReader()
+          this.readers.set(pad.index, reader)
+        }
+        const seat = team?.[1] === pad.index ? 1 : 0
+        const assigned = team ? team[seat] === pad.index : lead === pad
+        const { input, edge, button } = reader.read(pad, seat, wasPlaying)
+        if (!assigned || document.hidden) continue
+        if (wasPlaying && play()) this.pads[seat] = input
+        if (!active(pad)) continue
+        cabinet.device('gamepad')
+        if (capture) {
+          if (capture.device === 'gamepad' && button !== undefined && (!team || seat === state.editorSeat))
+            capture.accept(button)
+          continue
+        }
+        // A join or disconnect can change menus halfway through polling both ports.
+        if (
+          cabinet.read().screen !== state.screen ||
+          cabinet.read().dialog !== dialog ||
+          (changed && team && (dialog === 'team' || previous.team?.includes(null)))
+        )
+          continue
+        if (button !== undefined) audio.unlock()
+        if (edge('start')) intent(wasPlaying || dialog === 'pause' ? 'pause' : 'confirm', seat)
+        else if (!wasPlaying) {
+          const name = (['left', 'right', 'up', 'down', 'confirm', 'back'] as const).find(edge)
+          if (name) intent(name, seat)
+        }
+      }
       this.frame = requestAnimationFrame(poll)
     }
     window.addEventListener('keydown', onKey)

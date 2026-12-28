@@ -1,0 +1,250 @@
+/* Native fullscreen and the in-page fallback share the same stage. */
+body:has(.machine.immersive) {
+  overflow: hidden;
+}
+.machine.immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  min-height: 0;
+  background: #0e0b15;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.immersive :is(.brand, .bezel, footer, .reference, .scoreboard) {
+  display: none;
+}
+.immersive .mast {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 5;
+  background: none;
+  border: none;
+}
+.machine.immersive .mast-inner {
+  width: auto;
+  min-height: 0;
+}
+.immersive .utility {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  background: #18141dea;
+}
+.immersive .utility :is(span:not(.pixel-icon), b, i) {
+  display: none;
+}
+.immersive .language-button svg {
+  display: block;
+}
+.machine.immersive .cabinet-page {
+  width: 100%;
+  padding: 0;
+}
+.machine.immersive .cabinet {
+  width: 100%;
+  border: none;
+  box-shadow: none;
+}
+.machine.immersive .stage-view {
+  min-height: 100dvh;
+  aspect-ratio: auto;
+}
+.immersive .marquee h1 {
+  width: min(93%, 68dvh);
+}
+.immersive .marquee-content p {
+  font-size: clamp(14px, 1.35vw, 21px);
+}
+.immersive .roster-inner {
+  width: min(100%, 110dvh);
+}
+.immersive .roster {
+  padding-top: max(60px, 5dvh);
+}
+.immersive .boss-caption {
+  bottom: 18px;
+  top: auto;
+}
+.immersive:has(.story) .mast .utility:not(.screen-size) {
+  display: none;
+}
+.immersive .story-top {
+  padding-right: max(66px, 6cqw);
+}
+@media (min-width: 671px) and (min-height: 561px) {
+  .immersive .story {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .immersive .story-picture {
+    flex: 1;
+    min-height: 0;
+  }
+}
+.immersive.in-game .mast .utility:not(.screen-size) {
+  display: none;
+}
+.machine.immersive.in-game .mast {
+  display: block;
+  top: max(4dvh, env(safe-area-inset-top));
+  right: max(2.6vw, env(safe-area-inset-right));
+}
+.immersive.in-game .screen-size,
+.immersive.in-game .pause-control {
+  width: clamp(32px, 4vw, 52px);
+  height: clamp(32px, 3.2vw, 44px);
+}
+.immersive.in-game .pause-control {
+  right: calc(2.6% + clamp(32px, 4vw, 52px) + 8px);
+}
+.machine.immersive.in-game .cabinet-page {
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0e0b15;
+  overflow: hidden;
+  position: relative;
+}
+.street-ambient {
+  display: none;
+}
+@media (max-aspect-ratio: 4/3), (min-aspect-ratio: 64/27) {
+  .street-ambient {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(22px) brightness(0.47);
+  }
+}
+.machine.immersive.in-game .cabinet {
+  /* Keep the full street visible even on very wide monitors. */
+  max-width: calc(100dvh * 640 / 270);
+}
+.machine.immersive .field {
+  min-height: 0;
+  height: min(100dvh, 75cqw);
+}
+.immersive .fighter-hud {
+  max-width: 335px;
+}
+.immersive.in-game .scoreboard {
+  display: block;
+  position: absolute;
+  right: calc(2.6% + 2 * clamp(32px, 4vw, 52px) + 26px);
+  top: 4%;
+  min-height: 0;
+  background: none;
+  padding: 0;
+  border: none;
+  z-index: 2;
+  pointer-events: none;
+}
+.immersive .score {
+  height: clamp(32px, 3.2vw, 44px);
+  background: #120e1adc;
+  padding: 0 12px;
+  font-size: clamp(9px, 1vw, 14px);
+}
+.immersive :is(.high, .free-play) {
+  display: none;
+}
+.machine.immersive.in-game .touch-controls {
+  position: absolute;
+  border: none;
+  padding: 0 max(16px, 3vw);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: 100%;
+  height: auto;
+  background: none;
+  z-index: 3;
+  pointer-events: none;
+}
+.immersive .touch-controls > * {
+  pointer-events: auto;
+  opacity: 0.7;
+}
+.immersive .touch-controls > :active {
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .immersive.in-game .scoreboard {
+    display: none;
+  }
+  .immersive .boss-caption {
+    top: 64px;
+    bottom: auto;
+  }
+  .immersive:has(.story) .mast {
+    top: 6px;
+    right: 6px;
+  }
+  .immersive .story-top {
+    padding-right: 50px;
+  }
+}
+@media (orientation: portrait) {
+  .immersive .marquee-content {
+    padding-bottom: max(40px, 8dvh);
+  }
+  .immersive .marquee h1 {
+    width: 95%;
+  }
+  .machine.immersive.in-game .mast {
+    top: max(14px, env(safe-area-inset-top));
+  }
+  .immersive.in-game .pause-control {
+    right: 3%;
+  }
+  .machine.immersive.in-game .touch-controls {
+    bottom: max(4dvh, env(safe-area-inset-bottom));
+  }
+  .immersive .story {
+    justify-content: center;
+  }
+  .immersive .story-top {
+    flex-wrap: wrap;
+  }
+  .immersive .story-picture {
+    height: 76cqw;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .machine.immersive .marquee {
+    height: auto;
+  }
+  .machine.immersive .marquee h1 {
+    width: min(70%, 68dvh);
+  }
+  .immersive .marquee-content p {
+    font-size: 12px;
+  }
+  .immersive .roster {
+    padding-top: 20px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 760px) {
+  .immersive.in-game .scoreboard {
+    display: flex;
+    top: calc(max(14px, env(safe-area-inset-top)) + 37.5vw - 50dvh);
+    left: 14px;
+    right: auto;
+  }
+  .immersive .high {
+    display: flex;
+  }
+  .immersive .scores {
+    gap: 6px;
+  }
+  .immersive .score {
+    padding: 0 7px;
+    font-size: 8px;
+  }
+}

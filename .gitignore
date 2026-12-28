@@ -26,3 +26,6 @@ dist-ssr
 __pycache__/
 test-results
 .env*
+
+# Local reference photos
+.codex-attachments/

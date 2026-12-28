@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { districts, enemies } from '../data/cabinet'
+import { weaponUsers } from '../data/items'
 import { cabinet } from '../store/cabinet'
 
 export class BootScene extends Phaser.Scene {
@@ -18,10 +19,19 @@ export class BootScene extends Phaser.Scene {
     for (const district of districts) {
       this.load.image(district.art, '/assets/stages/' + district.art + '-street.webp')
     }
-    const fighter = run.fighter.id
-    const keys = [...Object.keys(enemies), 'knockdowns', fighter, fighter + '-moves']
-    if (fighter !== 'roxy') keys.push(fighter + '-walk')
-    for (const key of keys) {
+    const keys = [
+      ...Object.keys(enemies),
+      ...weaponUsers.map((id) => id + '-weapon'),
+      'knockdowns',
+      'street-items',
+    ]
+    for (const {
+      fighter: { id },
+    } of run.players) {
+      keys.push(id, id + '-moves', id + '-weapon')
+      if (id !== 'roxy') keys.push(id + '-walk', id + '-combat')
+    }
+    for (const key of new Set(keys)) {
       this.load.spritesheet(key, '/assets/sprites/' + key + '.webp', { frameWidth: 192, frameHeight: 144 })
     }
   }

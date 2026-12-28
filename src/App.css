@@ -2,12 +2,6 @@
   min-height: 100svh;
   background: radial-gradient(ellipse at 50% 8%, #211d24 0, transparent 68%), #121116;
 }
-.machine.expanded {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  overflow: auto;
-}
 .page-width {
   width: min(1200px, calc(100% - clamp(32px, 8vw, 144px)));
   margin-inline: auto;
@@ -393,11 +387,11 @@ em {
 }
 .binds {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  grid-template-columns: 1.45fr 1.15fr repeat(3, 1fr);
   padding: 18px 0;
 }
 .binding {
-  padding: 0 clamp(13px, 2.3vw, 32px);
+  padding: 0 clamp(10px, 1.65vw, 23px);
   gap: clamp(10px, 1.15vw, 17px);
   min-width: 0;
 }
@@ -432,13 +426,64 @@ kbd {
 }
 kbd.pad-key {
   border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+.pad-symbol {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  line-height: 1;
+}
+.pad-symbol svg {
+  width: 100%;
+  height: 100%;
+}
+.pad-key .pad-symbol {
+  font-size: 17px;
+}
+.pad-symbol.square {
+  color: #ff9fd0;
+}
+.pad-symbol.cross {
+  color: #8dbfff;
+}
+.pad-symbol.circle {
+  color: #ff887f;
+}
+.pad-symbol.triangle {
+  color: #73edc6;
+}
+.controller-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 20px;
+}
+.controller-note strong {
+  color: #ffb18c;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.controller-note > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.controller-note .pad-symbol {
+  font-size: 14px;
+}
+.controller-note b {
+  color: #ffe2a6;
 }
 .binding-label b,
 .binding-label small {
   display: block;
-  white-space: nowrap;
 }
 .binding-label b {
+  text-wrap: balance;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
@@ -491,6 +536,23 @@ footer {
 .roster-inner {
   width: min(800px, 100%);
 }
+.roster-keys {
+  margin-left: auto;
+  letter-spacing: 0.8px;
+  color: #cac0ce;
+  font-size: 10px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.mode {
+  color: var(--gold);
+  text-transform: capitalize;
+}
 .roster h1,
 .dialog h2,
 .result h1 {
@@ -499,10 +561,83 @@ footer {
   color: #ffe9bd;
   text-shadow: 3px 3px #813e39;
 }
-.fighters {
+.fighters,
+.difficulty-options {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 13px;
+}
+.difficulty {
+  margin-top: 20px;
+}
+.difficulty-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #d2c6d6;
+  font-size: 12px;
+}
+#difficulty-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+}
+.difficulty-options button {
+  --tone: var(--mint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0;
+  min-height: 40px;
+  font: 10px var(--pixel);
+  text-transform: uppercase;
+  color: #ddd3df;
+  border: 1px solid #544952;
+  background: #242028;
+  box-shadow: 0 3px #100d14;
+}
+.difficulty-options button:nth-child(2) {
+  --tone: var(--gold);
+}
+.difficulty-options button:nth-child(3) {
+  --tone: var(--coral);
+}
+.difficulty-options button:nth-child(4) {
+  --tone: #ff70ae;
+}
+.difficulty-options button:hover,
+.difficulty-options button[aria-pressed="true"] {
+  color: var(--tone);
+  border-color: var(--tone);
+}
+.difficulty-options button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone) 14%, #201a23);
+  box-shadow: inset 0 -3px var(--tone), 0 3px #100d14;
+}
+.threat-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  transform: skewX(-14deg);
+}
+.threat-bars i {
+  width: 4px;
+  height: 5px;
+  background: var(--tone);
+}
+.threat-bars i:nth-child(2) {
+  height: 8px;
+}
+.threat-bars i:nth-child(3) {
+  height: 11px;
+}
+.threat-bars i:nth-child(4) {
+  height: 14px;
 }
 .fighter {
   --accent: var(--coral);
@@ -628,10 +763,13 @@ footer {
 }
 .game-canvas canvas {
   display: block;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
 }
 .fighter-hud,
 .time-hud,
+.pickup-hint,
 .pause-control,
 .combo,
 .boss-meter,
@@ -660,6 +798,18 @@ footer {
 .health-name b {
   color: var(--coral);
   font-size: 0.8em;
+}
+.weapon-count {
+  margin-left: auto;
+  color: var(--gold);
+  font-size: 0.75em;
+  white-space: nowrap;
+}
+.health-name:has(.weapon-count) {
+  gap: 0.5em;
+}
+.fighter-hud:has(.weapon-count) {
+  min-width: 126px;
 }
 .health-bar,
 .sp-meter i,
@@ -709,6 +859,54 @@ footer {
   font: clamp(9px, 1.5cqw, 17px) var(--pixel);
   color: #ffe2a6;
   background: #181421e0;
+}
+.throw-hint,
+.pickup-hint {
+  padding: 0.5em 0.75em 0.5em 0.5em;
+  font: clamp(7px, 1.05cqw, 13px) var(--pixel);
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: #181421ec;
+  color: #ffe2a6;
+  pointer-events: none;
+}
+.throw-hint {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: calc(100% + 0.5em);
+}
+@container (min-width: 500px) {
+  .throw-hint {
+    display: block;
+  }
+}
+.pickup-hint {
+  top: max(14%, 29px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.throw-hint b,
+.pickup-hint b {
+  display: inline-block;
+  background: var(--gold);
+  padding: 0.4em 0.45em;
+  margin-right: 0.75em;
+  color: #261320;
+  font-weight: normal;
+}
+.throw-hint b:has(.pad-symbol),
+.pickup-hint b:has(.pad-symbol) {
+  vertical-align: middle;
+  background: #27222e;
+  box-shadow: inset 0 0 0 1px #807680;
+  border-radius: 50%;
+  padding: 0.25em;
+  line-height: 0;
+}
+.throw-hint .pad-symbol,
+.pickup-hint .pad-symbol {
+  font-size: 1.5em;
 }
 .pause-control,
 .close {
@@ -777,10 +975,12 @@ footer {
   margin-left: 6px;
 }
 .boss-meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
   bottom: 3%;
   left: 50%;
   transform: translateX(-50%);
-  width: 44%;
+  width: max(44%, 170px);
   background: #19101de6;
   padding: 6px 9px;
   font: clamp(5px, 0.9cqw, 11px) var(--pixel);
@@ -788,11 +988,19 @@ footer {
   text-transform: uppercase;
 }
 .boss-meter span {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   gap: 6px;
 }
+.boss-meter strong {
+  grid-area: 1 / 2;
+  align-self: center;
+  font-weight: 400;
+  color: var(--gold);
+}
 .boss-meter > i {
+  grid-column: 1 / -1;
   margin-top: 5px;
   height: max(4px, 0.6cqw);
 }
@@ -843,37 +1051,6 @@ footer {
   justify-content: center;
   margin-top: 24px;
 }
-.contact-card {
-  display: grid;
-  justify-items: center;
-  gap: 9px;
-  border-block: 1px solid #5e4a59;
-  margin: 17px 0 9px;
-  padding: 16px 5px;
-}
-.contact-card strong {
-  font: 13px/1.6 var(--pixel);
-}
-.contact-card small,
-.email,
-.socials {
-  font-size: 12px;
-}
-.contact-card small {
-  color: var(--muted);
-}
-.contact-card .arcade-button {
-  margin: 7px 0;
-}
-.email,
-.socials a {
-  color: #f7c39a;
-  text-underline-offset: 3px;
-}
-.socials {
-  display: flex;
-  gap: 20px;
-}
 .modal-backdrop {
   position: fixed;
   z-index: 100;
@@ -895,6 +1072,8 @@ footer {
 }
 .dialog.manual {
   width: min(680px, 100%);
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
 }
 .dialog .close {
   position: absolute;
@@ -931,7 +1110,7 @@ footer {
   padding: 0 12px;
   gap: 8px;
 }
-.compact .binding:nth-child(3) {
+.compact .binding:nth-child(odd) {
   border-left: 0;
 }
 .compact .binding small {
@@ -1027,6 +1206,18 @@ footer {
   border-color: #aaedda;
   box-shadow: 0 4px #467b76;
 }
+.action-pad .action-throw {
+  background: #bcabf9;
+  border-color: #ddccff;
+  box-shadow: 0 4px #665593;
+  font-size: 8px;
+}
+.action-pad .action-throw:disabled {
+  background: #484052;
+  border-color: #63596e;
+  color: #b7acbe;
+  box-shadow: 0 4px #17131b;
+}
 .action-special .pixel-icon {
   justify-self: center;
   font-size: 14px;
@@ -1050,7 +1241,7 @@ footer {
     width: calc(100% - 44px);
   }
   .binding {
-    padding-inline: 15px;
+    padding-inline: 10px;
     gap: 8px;
   }
   kbd {
@@ -1129,7 +1320,7 @@ footer {
     grid-template-columns: 1fr 1fr;
     gap: 17px 0;
   }
-  .binding:nth-child(3) {
+  .binding:nth-child(odd) {
     border-left: none;
   }
   .reference {
@@ -1141,6 +1332,13 @@ footer {
   }
   .roster {
     padding-inline: 4%;
+  }
+  .difficulty-options {
+    gap: 6px;
+  }
+  .difficulty-options button {
+    font-size: 8px;
+    gap: 6px;
   }
   .fighter-stats {
     gap: 7px;
@@ -1298,11 +1496,29 @@ footer {
   }
   .roster {
     min-height: 430px;
-    padding: 24px 11px 41px;
+    padding: 16px 11px 38px;
   }
   .roster h1 {
-    font-size: 16px;
-    margin: 12px 0 16px;
+    font-size: min(16px, 4.75cqw);
+    margin: 8px 0 12px;
+  }
+  .roster-keys {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  .difficulty {
+    margin-top: 14px;
+  }
+  .difficulty-label,
+  #difficulty-label {
+    font-size: min(10px, 2.75cqw);
+    letter-spacing: 0;
+  }
+  .difficulty-options button {
+    flex-direction: column;
+    min-height: 45px;
+    font-size: min(8px, 2cqw);
+    gap: 5px;
   }
   .fighters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1348,13 +1564,13 @@ footer {
   .dialog p {
     font-size: 11px;
   }
-  .contact-card strong {
-    font-size: 11px;
-  }
   .fighter-hud {
     padding: 4px;
     width: 26%;
     left: 1.5%;
+  }
+  .fighter-hud:has(.weapon-count) {
+    min-width: 116px;
   }
   .time-hud {
     padding: 5px;
@@ -1371,6 +1587,33 @@ footer {
   }
   .modal-backdrop {
     padding: 9px;
+  }
+}
+@media (max-width: 530px) and (max-height: 730px) {
+  .roster {
+    padding-block: 10px 32px;
+  }
+  .roster .portrait {
+    height: clamp(57px, calc((100svh - 505px) / 2), 89px);
+    margin-bottom: 7px;
+  }
+  .fighter-style {
+    padding-block: 4px 8px;
+  }
+  .roster-actions {
+    margin-top: 11px;
+    gap: 9px;
+  }
+}
+@media (max-width: 430px) and (orientation: portrait) {
+  .action-pad {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
+  }
+  .action-pad button {
+    width: 49px;
+    height: 49px;
   }
 }
 @media (max-width: 365px) {
@@ -1392,6 +1635,9 @@ footer {
     width: 47px;
     height: 47px;
     font-size: 8px;
+  }
+  .action-pad .action-throw {
+    font-size: 7px;
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
@@ -1465,7 +1711,11 @@ footer {
   }
   .touch-capable .roster {
     min-height: 265px;
-    padding-block: 10px 24px;
+    padding-block: 8px 29px;
+  }
+  .touch-capable .roster .fighter-name {
+    font-size: 11px;
+    padding-inline: 7px;
   }
   .touch-capable .roster h1 {
     font-size: 15px;
@@ -1477,6 +1727,18 @@ footer {
   }
   .touch-capable .roster .fighter-style {
     padding-block: 3px 5px;
+    padding-inline: 7px;
+    font-size: 9px;
+  }
+  .touch-capable .difficulty {
+    margin-top: 9px;
+  }
+  .touch-capable .difficulty-label {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+  .touch-capable .difficulty-options button {
+    min-height: 33px;
   }
   .touch-capable .roster-actions {
     margin-top: 9px;
@@ -1485,9 +1747,37 @@ footer {
     min-height: 32px;
     font-size: 8px;
   }
+  .touch-capable .roster .back-link {
+    bottom: 3px;
+  }
   .dialog {
     max-height: calc(100svh - 18px);
     overflow: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .touch-capable:has(.roster) .scoreboard,
+  .touch-capable .roster .small-line {
+    display: none;
+  }
+  .touch-capable .roster .portrait {
+    height: clamp(52px, calc(100svh - 305px), 80px);
+  }
+  .touch-capable .roster h1 {
+    font-size: 13px;
+    margin: 0 0 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .touch-capable .roster .fighter-style,
+  .touch-capable .roster .fighter-stats b {
+    display: none;
+  }
+  .touch-capable .roster .fighter-name {
+    padding-bottom: 6px;
+  }
+  .touch-capable .roster {
+    padding-top: 3px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1496,5 +1786,31 @@ footer {
   *::after {
     scroll-behavior: auto !important;
     animation: none !important;
+  }
+}
+
+/* Leave room for translated controls and the longer names of moves. */
+html:not(:lang(en)) .action-pad button {
+  font-size: 7px;
+}
+@media (min-width: 731px) and (max-width: 980px) {
+  .reference .binding {
+    gap: 7px;
+    padding-inline: 8px;
+  }
+  .reference .binding-label b {
+    font-size: 11px;
+  }
+  .reference .binding kbd {
+    font-size: 10px;
+  }
+}
+@media (max-width: 550px) {
+  html:not(:lang(en)) .vent {
+    display: none;
+  }
+  html:not(:lang(en)) .bezel {
+    font-size: 8px;
+    letter-spacing: 0;
   }
 }

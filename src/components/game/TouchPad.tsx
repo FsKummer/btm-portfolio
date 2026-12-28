@@ -2,9 +2,11 @@ import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { controls } from '../../game/systems/input'
 import { cabinet } from '../../game/store/cabinet'
+import { useLanguage } from './useLanguage'
 import { Icon } from './Icon'
 
-export function TouchPad() {
+export function TouchPad({ armed }: { armed: boolean }) {
+  const c = useLanguage().t.controls
   const owner = useRef<number | null>(null)
   const [thumb, setThumb] = useState({ x: 0, y: 0 })
   const move = (e: PointerEvent<HTMLDivElement>) => {
@@ -24,11 +26,11 @@ export function TouchPad() {
     setThumb({ x: 0, y: 0 })
   }
   return (
-    <div className="touch-controls" aria-label="Touch controls">
+    <div className="touch-controls" aria-label={c.touchControls}>
       <div
         className="direction-pad"
         role="group"
-        aria-label="Movement pad"
+        aria-label={c.movement}
         onPointerDown={(e) => {
           if (owner.current !== null) return
           e.preventDefault()
@@ -49,22 +51,26 @@ export function TouchPad() {
         <span className="thumb" style={{ transform: 'translate(' + thumb.x + 'px,' + thumb.y + 'px)' }} />
       </div>
       <div className="action-pad">
-        {(['strike', 'jump', 'special'] as const).map((a, i) => (
+        {(['strike', 'jump', 'special', 'throw'] as const).map((a, i) => (
           <button
             key={a}
-            aria-label={'Touch ' + a}
+            disabled={a === 'throw' && !armed}
+            aria-label={c.actions[i]}
             className={'action-' + a}
             onPointerDown={(e) => {
               e.preventDefault()
               e.currentTarget.setPointerCapture(e.pointerId)
               controls.touchAction(a, true)
+              // A throw is a single tap. The button disables on release of
+              // the weapon, potentially before the finger leaves the glass.
+              if (a === 'throw') controls.touchAction(a, false)
             }}
             onPointerUp={() => controls.touchAction(a, false)}
             onPointerCancel={() => controls.touchAction(a, false)}
             onLostPointerCapture={() => controls.touchAction(a, false)}
           >
             {i === 2 ? <Icon name="bolt" /> : null}
-            {['HIT', 'JUMP', 'SP'][i]}
+            {c.buttons[i + 1]}
           </button>
         ))}
       </div>
