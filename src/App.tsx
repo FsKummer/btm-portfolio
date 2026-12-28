@@ -60,6 +60,20 @@ function navigate(intent: Intent, seat: Seat = 0) {
     ;(active ?? main)?.click()
     return
   }
+  // Move vertically by whole rows on the arcade name pad.
+  if (active?.hasAttribute('data-letter') && (intent === 'up' || intent === 'down')) {
+    const index = Number(active.dataset.letter) + (intent === 'up' ? -10 : 10)
+    const key = area?.querySelector<HTMLElement>('[data-letter="' + index + '"]')
+    const field = area?.querySelector<HTMLElement>(
+      index < 0 ? '[data-edit="true"] input' : 'button[type="submit"]:enabled',
+    )
+    const target = key ?? field
+    if (target) {
+      target.focus()
+      audio.effect('select')
+      return
+    }
+  }
   const origin = targets.indexOf(active ?? main)
   const step = intent === 'right' || intent === 'down' ? 1 : -1
   const next = targets[(origin + step + targets.length) % targets.length]
@@ -252,7 +266,7 @@ function App() {
                     paused={state.dialog !== null}
                   />
                 ) : state.screen === 'vault' ? (
-                  <Vault />
+                  <Vault state={state} />
                 ) : state.screen === 'select' ? (
                   <Roster state={state} />
                 ) : playing ? (

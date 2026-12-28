@@ -1,3 +1,4 @@
+import { validTag, type Tag } from '../ranking/board.ts'
 import { fighters } from '../data/cabinet.ts'
 import { difficulties, type Difficulty } from '../data/difficulty.ts'
 import { validFrames, validInput } from './sync.ts'
@@ -8,6 +9,8 @@ export type Message =
   | { type: 'pick'; fighter: number }
   | { type: 'difficulty'; level: Difficulty }
   | { type: 'ready' | 'pause'; value: boolean }
+  | { type: 'tag'; player: Tag }
+  | { type: 'ranked' }
   | { type: 'input'; move: number }
   | { type: 'ticks'; frames: number[] }
   | { type: 'retry' | 'loaded' | 'ping' | 'full' | 'leave' }
@@ -33,6 +36,9 @@ export function isMessage(data: unknown): data is Message {
       return validFrames(msg.frames)
     case 'input':
       return validInput(msg.move)
+    case 'tag':
+      return validTag(msg.player)
+    case 'ranked':
     case 'retry':
     case 'loaded':
     case 'ping':

@@ -1,6 +1,8 @@
 import { Combat, RUN_SECONDS, type Hero, type Controls } from '../core/combat'
 import { GameLink, type LinkError } from '../online/link'
 import { inviteCode, type Lineup, type Message } from '../online/protocol'
+import { maxTicks, Recording, validName, type Tag } from '../ranking/board'
+import { playerId, remember, submit } from '../ranking/client'
 import { FightSync } from '../online/sync'
 import { fighters } from '../data/cabinet'
 import { difficulties } from '../data/difficulty'
@@ -24,7 +26,16 @@ import { padLabels, type PadLayout } from '../systems/gamepad'
 
 export type Device = 'keyboard' | 'gamepad' | 'touch'
 export type Screen = 'title' | 'intro' | 'select' | 'play' | 'defeat' | 'rescue' | 'vault'
-export type Dialog = 'guide' | 'pause' | 'language' | 'controls' | 'team' | 'online' | null
+export type Dialog =
+  | 'guide'
+  | 'pause'
+  | 'language'
+  | 'controls'
+  | 'team'
+  | 'online'
+  | 'ranking'
+  | 'submit'
+  | null
 const SAVE = 'bitrot-brawl.cabinet.v1'
 type Save = {
   best: number
@@ -111,6 +122,8 @@ type Online = {
   stalled: boolean
 }
 type State = Save & {
+  ranking?: 'idle' | 'waiting' | 'posting' | 'posted' | 'limit' | 'invalid' | 'offline' | 'left' | 'long'
+  teammate?: Tag
   lobby?: Lobby
   online?: Online
   screen: Screen
@@ -171,6 +184,7 @@ function persist() {
 let run: Combat | undefined
 let link: GameLink | undefined
 let sync: FightSync | undefined
+let recording = new Recording()
 
 function onlinePatch(patch: Partial<Online>) {
   if (state.online) update({ online: { ...state.online, ...patch } })
@@ -180,7 +194,12 @@ function lineup(): Lineup {
   return { selected: state.selected, partner: state.partner, difficulty: state.difficulty }
 }
 
+function clearInvite() {
+  if (location.hash.startsWith('#join=')) history.replaceState(null, '', location.pathname + location.search)
+}
+
 function connected(seat: Seat, players: Lineup) {
+  clearInvite()
   const online = {
     seat,
     previousDifficulty: state.difficulty,
@@ -231,6 +250,13 @@ function receive(message: Message) {
     }
   } else if (screen === 'defeat' && guest && message.type === 'retry') {
     cabinet.retry()
+  } else if (screen === 'defeat' || screen === 'rescue' || screen === 'vault') {
+    if (!guest && message.type === 'tag' && !state.teammate) {
+      update({ teammate: { id: message.player.id, name: message.player.name } })
+    }
+    if (guest && message.type === 'ranked' && state.ranking === 'waiting') {
+      update({ ranking: 'posted', dialog: state.dialog === 'submit' ? 'ranking' : state.dialog })
+    }
   } else if (screen === 'play' && run && sync) {
     if (message.type === 'loaded') onlinePatch({ peerLoaded: true })
     else if (message.type === 'pause') {
@@ -248,11 +274,18 @@ function receive(message: Message) {
 }
 
 function beginFight() {
+  sync = new FightSync()
   if (state.online) {
-    sync = new FightSync()
     onlinePatch({ ready: false, peerReady: false, peerLoaded: false, paused: false, peerPaused: false })
   }
-  update({ screen: 'play', dialog: null, ready: false, loadError: false })
+  update({
+    screen: 'play',
+    dialog: null,
+    ready: false,
+    loadError: false,
+    ranking: undefined,
+    teammate: undefined,
+  })
   cabinet.sync()
 }
 
@@ -260,7 +293,7 @@ function closeLink() {
   link?.close()
   link = undefined
   sync = undefined
-  if (location.hash.startsWith('#join=')) history.replaceState(null, '', location.pathname + location.search)
+  clearInvite()
 }
 
 export const cabinet = {
@@ -287,7 +320,10 @@ export const cabinet = {
         if (stalled && state.screen === 'play' && !state.dialog) cabinet.dialog('pause')
       },
       failed: (error) => {
-        if (state.screen === 'rescue' || state.screen === 'vault') return
+        if (state.screen === 'rescue' || state.screen === 'vault') {
+          if (!state.teammate && state.ranking !== 'posted') update({ ranking: 'left' })
+          return
+        }
         cabinet.title()
         update({ lobby: { error, invite }, dialog: 'online' })
       },
@@ -302,11 +338,13 @@ export const cabinet = {
     audio.effect('select')
     startWhenReady()
   },
-  onlineStep(seconds: number, sample: () => Controls) {
-    if (!sync || !run || !state.ready || !state.online?.peerLoaded) return
-    if (state.online.seat === 0) {
-      const frames = sync.host(run, seconds, sample)
-      if (frames.length) link?.send({ type: 'ticks', frames })
+  step(seconds: number, sample: () => Controls, partner: () => Controls) {
+    if (!sync || !run || !state.ready || (state.online && !state.online.peerLoaded)) return
+    if (!state.online?.seat) {
+      // Local play and the verifier use the same fixed ticks as the online host.
+      const frames = sync.host(run, seconds, sample, state.team ? partner : undefined)
+      recording.add(frames)
+      if (state.online && frames.length) link?.send({ type: 'ticks', frames })
     } else {
       const move = sync.guest(sample())
       if (move !== undefined) link?.send({ type: 'input', move })
@@ -440,6 +478,7 @@ export const cabinet = {
     if (state.team?.includes(null)) return this.setup()
     audio.unlock()
     audio.effect('confirm')
+    recording = new Recording()
     run = new Combat(
       fighters[state.selected].id,
       state.difficulty,
@@ -486,21 +525,62 @@ export const cabinet = {
     this.sync()
     const won = run.outcome === 'won'
     if (state.dialog) audio.hold(false)
-    if (won && state.online?.seat === 1) closeLink()
     audio.effect(won ? 'win' : 'lose')
     audio.setTrack(won ? 'city-restored' : 'insert-coin')
     update({
       screen: won ? 'rescue' : 'defeat',
+      ranking: recording.ticks > maxTicks ? 'long' : 'idle',
       dialog: null,
       best: Math.max(state.best, run.score),
       unlocked: state.unlocked || won,
     })
     persist()
   },
+  async publish(names: string[]) {
+    if (
+      !run ||
+      run.outcome === 'playing' ||
+      !run.score ||
+      !['idle', 'limit', 'offline'].includes(state.ranking ?? '') ||
+      names.length !== (state.team ? 2 : 1) ||
+      !names.every(validName)
+    )
+      return
+    const coop = run.players.length === 2
+    const player = { id: playerId(coop ? 'coop' : 'solo'), name: names[0] }
+    remember(names)
+    if (state.online?.seat === 1) {
+      link?.send({ type: 'tag', player })
+      update({ ranking: 'waiting' })
+      return
+    }
+    const players = [player]
+    if (coop) {
+      const other = state.team ? { id: playerId('partner'), name: names[1] } : state.teammate
+      if (!other) return
+      players.push(other)
+    }
+    const current = recording
+    const ticks = recording.ticks
+    update({ ranking: 'posting' })
+    const result = await submit({
+      players,
+      heroes: run.players.map((h) => h.fighter.id),
+      difficulty: run.difficulty,
+      score: run.score,
+      won: run.outcome === 'won',
+      tape: recording.tape,
+    })
+    if (current !== recording || ticks !== recording.ticks || state.ranking !== 'posting') return
+    const show = result === 'posted' && state.dialog === 'submit'
+    if (result === 'posted' && state.online) link?.send({ type: 'ranked' })
+    update({ ranking: result, dialog: show ? 'ranking' : state.dialog })
+  },
   retry() {
     if (state.team?.includes(null)) return this.setup()
     if (!run) return this.play()
     if (state.online?.seat === 0) link?.send({ type: 'retry' })
+    if (!run.remaining) return this.play()
     run.retry()
     audio.hold(false)
     audio.effect('confirm')
@@ -510,10 +590,13 @@ export const cabinet = {
   title() {
     closeLink()
     run = undefined
+    recording = new Recording()
     audio.hold(false)
     audio.setTrack('insert-coin')
     update({
       screen: 'title',
+      ranking: undefined,
+      teammate: undefined,
       difficulty: state.online?.seat === 1 ? state.online.previousDifficulty : state.difficulty,
       lobby: undefined,
       online: undefined,

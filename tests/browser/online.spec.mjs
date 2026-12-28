@@ -129,6 +129,7 @@ test('share a room across browsers, choose fighters, sync combat and pause, and 
     await button(host, 'hard').click()
     await host.locator('[data-fighter="2"]').click()
     await button(guest, t.story.skip).click()
+    expect(new URL(guest.url()).hash).toBe('')
     await expect(button(guest, t.levels.hard)).toBeDisabled()
     await expect(button(guest, t.levels.hard)).toHaveAttribute('aria-pressed', 'true')
     await guest.keyboard.press('ArrowRight')
@@ -215,6 +216,7 @@ test('share a room across browsers, choose fighters, sync combat and pause, and 
     await button(guest, t.back).click()
     await button(guest, t.start).click()
     await button(guest, t.story.skip).click()
+    expect(new URL(guest.url()).hash).toBe('')
     await expect(button(guest, t.levels.normal)).toHaveAttribute('aria-pressed', 'true')
     expect(errors).toEqual([])
   } finally {

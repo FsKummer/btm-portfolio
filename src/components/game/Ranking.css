@@ -1,0 +1,433 @@
+.marquee .title-links {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+.rank-launch {
+  background: transparent;
+  color: var(--gold);
+  border: 0;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 6px 0;
+}
+.title-links .rank-launch {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.title-links .rank-launch .pixel-icon {
+  color: var(--gold);
+}
+.result .rank-launch,
+.reward .rank-launch {
+  background: #271c20;
+  border: 1px solid #836046;
+  padding: 10px 14px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.rank-launch b {
+  font: 10px var(--pixel);
+}
+.result .rank-launch {
+  margin: 18px auto 0;
+}
+.rank-launch:hover {
+  color: white;
+  border-color: var(--gold);
+}
+.dialog.rank-dialog {
+  width: min(690px, 100%);
+  min-width: 0;
+  border-top-color: var(--gold);
+  padding: clamp(16px, 3vw, 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: linear-gradient(135deg, #31232e, transparent 56%), #1e1a23;
+  scrollbar-color: #835c69 #19151e;
+}
+.rank-dialog .small-line .pixel-icon {
+  font-size: 16px;
+}
+.rank-dialog h2 {
+  font-size: clamp(13px, 3.9vw, 23px);
+  margin: 10px 0 18px;
+}
+.rank-filters,
+.rank-pages,
+.run-points,
+.rank-party,
+.rank-party > span,
+.nicknames,
+.nicknames label,
+.nicknames > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rank-filters {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.rank-filters > div {
+  display: flex;
+  gap: 2px;
+  flex: 2;
+}
+.rank-filters > div + div {
+  flex: 4;
+}
+.rank-filters button,
+.rank-pages button,
+.rank-keys button {
+  border: 1px solid #4d414e;
+  border-bottom-width: 2px;
+  background: #17141d;
+  color: #d5c9d4;
+  font-weight: 600;
+  font-size: 12px;
+  min-height: 36px;
+  text-transform: capitalize;
+  flex: 1;
+  padding: 0 4px;
+  min-width: 0;
+}
+.rank-filters button:hover,
+.rank-keys button:hover,
+.rank-pages button:hover:enabled {
+  background: #483441;
+  color: white;
+}
+.rank-filters button[aria-pressed='true'] {
+  color: #20101a;
+  background: var(--gold);
+  border-color: #ebb065;
+  border-bottom-color: #996648;
+}
+.rank-filters > div + div button[aria-pressed='true'] {
+  background: #51302f;
+  color: #ffbe9e;
+  border-color: var(--coral);
+}
+.rank-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 86px 96px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #3b323e;
+  color: #fff8e8;
+  background: #17151d;
+  font-size: 13px;
+}
+.rank-row:nth-child(even) {
+  background: #211c26;
+}
+.rank-row > :nth-child(n + 3) {
+  text-align: right;
+}
+.rank-row strong,
+.run-points strong {
+  font: 11px var(--pixel);
+  color: var(--gold);
+}
+.rank-row > span:last-child {
+  color: #ded2d9;
+}
+.rank-row .position {
+  color: var(--muted);
+  font-size: 14px;
+}
+.rank-row[data-place='1'] .position {
+  color: var(--gold);
+}
+.rank-row[data-place='2'] .position {
+  color: #def0ff;
+}
+.rank-row[data-place='3'] .position {
+  color: #e29878;
+}
+.rank-row.personal {
+  background: #1c302c;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.rank-row.personal .position,
+.rank-party small,
+.rank-dialog .rank-ok {
+  color: var(--mint);
+}
+.rank-personal {
+  margin-bottom: 12px;
+}
+.rank-party small,
+.rank-row.rank-head {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.rank-head.rank-row {
+  background: none;
+  color: #d9cdd3;
+}
+.rank-party small {
+  font-size: 10px;
+}
+.rank-row:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.rank-row .position {
+  overflow-wrap: anywhere;
+}
+.rank-dialog .small-line {
+  padding-right: 34px;
+}
+.rank-head.rank-row > span:nth-child(3) {
+  padding-right: 3px;
+}
+.rank-list {
+  max-height: min(50dvh, 460px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rank-party {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.rank-party > span {
+  font-weight: 600;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.rank-face {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--hero) 28%, #17141b);
+  border-bottom: 2px solid var(--hero);
+}
+.rank-face img {
+  position: absolute;
+  left: 50%;
+  top: 5%;
+  height: 210%;
+  transform: translateX(-50%);
+  max-width: none;
+  image-rendering: pixelated;
+}
+.rank-pages {
+  justify-content: center;
+  margin-top: 14px;
+  font-size: 12px;
+  gap: 18px;
+}
+.rank-pages button {
+  flex: 0 0 50px;
+}
+.rank-pages button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.rank-dialog .rank-note {
+  text-align: center;
+  padding: 32px 8px;
+  background: #17141e;
+  border-block: 1px solid #493642;
+}
+.rank-note strong {
+  display: block;
+  font: 12px/1.7 var(--pixel);
+  margin: 8px;
+}
+.rank-note .pixel-icon {
+  font-size: 32px;
+  color: var(--gold);
+}
+.rank-dialog .rank-ok {
+  margin: 0 0 10px;
+}
+.dialog.rank-entry {
+  width: min(510px, 100%);
+}
+.run-points {
+  padding: 10px 14px;
+  background: #17131c;
+  border-left: 3px solid var(--gold);
+  margin-bottom: 16px;
+  gap: 6px;
+}
+.run-points strong {
+  font-size: 15px;
+  margin-left: 6px;
+}
+.run-points > span:last-child {
+  margin-left: auto;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.nicknames > * {
+  flex: 1;
+  min-width: 0;
+  background: #141119;
+  padding: 0 10px;
+  border: 1px solid #504452;
+  font-size: 14px;
+  height: 46px;
+}
+.nicknames b {
+  font: 11px var(--pixel);
+  color: var(--coral);
+}
+.nicknames > * + * b {
+  color: #7febff;
+}
+.nicknames input {
+  background: none;
+  border: 0;
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  color: white;
+  outline: 0;
+}
+.nicknames [data-edit='true'] {
+  border-color: var(--gold);
+}
+.nicknames label:focus-within {
+  box-shadow: 0 2px var(--gold);
+}
+.rank-dialog .rank-help {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+.rank-keys {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  margin: 16px 0;
+}
+.rank-keys button {
+  font: 11px var(--pixel);
+  background: #342b39;
+}
+.rank-keys button:nth-last-child(-n + 2) {
+  font: bold 18px monospace;
+  color: var(--gold);
+}
+.rank-keys button:focus-visible {
+  outline-offset: 0;
+  background: var(--gold);
+  color: #21131c;
+}
+.rank-entry form > .primary {
+  width: 100%;
+  margin-top: 16px;
+}
+.rank-entry [role='alert'] {
+  color: #ffbba4;
+}
+@media (max-width: 615px) {
+  .rank-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .rank-row {
+    grid-template-columns: 32px minmax(0, 1fr) 65px 55px;
+    gap: 4px;
+    padding: 7px;
+    font-size: 12px;
+  }
+  .rank-row strong {
+    font-size: 9px;
+  }
+  .rank-head.rank-row,
+  .rank-party small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .rank-party > span {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .rank-face {
+    width: 26px;
+    height: 26px;
+  }
+  .rank-keys {
+    gap: 2px;
+  }
+  .rank-keys button {
+    font-size: 10px;
+  }
+  .nicknames {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .nicknames > * {
+    flex-basis: 145px;
+  }
+  .nicknames input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .rank-row {
+    grid-template-columns: 26px minmax(0, 1fr) 52px 39px;
+    gap: 3px;
+    padding: 5px 3px;
+  }
+  .rank-row strong {
+    font-size: 8px;
+  }
+  .rank-face {
+    width: 21px;
+    height: 21px;
+  }
+  .rank-party > span {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .rank-row .position {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-height: 530px) {
+  .rank-dialog .small-line {
+    display: none;
+  }
+  .dialog.rank-dialog {
+    padding: 16px;
+  }
+  .rank-dialog h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+  .rank-filters {
+    margin-bottom: 6px;
+  }
+  .rank-list {
+    max-height: none;
+  }
+  .rank-keys {
+    margin: 7px 0;
+  }
+  .rank-keys button {
+    min-height: 29px;
+  }
+  .run-points {
+    display: none;
+  }
+  .rank-entry form > .primary {
+    margin-top: 6px;
+    min-height: 34px;
+  }
+}

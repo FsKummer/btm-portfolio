@@ -1,3 +1,4 @@
+import { postRun } from './post-run.mjs'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { enemies, fighters, portfolio } from '../../src/game/data/cabinet.ts'
@@ -214,7 +215,13 @@ test('custom controls persist through reload, pause, pickup and throwing', async
   await page.goto('/')
   if (gamepad) {
     // Open and arm the strike slot without using the mouse. The opening press must be ignored.
-    for (const item of ['Local co-op', 'Online co-op', 'How to play', 'Customize controls']) {
+    for (const item of [
+      'Local co-op',
+      'Online co-op',
+      'How to play',
+      'Global ranking',
+      'Customize controls',
+    ]) {
       await padPress(page, 15)
       await expect(button(item)).toBeFocused()
     }
@@ -774,8 +781,14 @@ test('hang back, get knocked down by the thrown bat and grab it before the crew 
 }, info) => {
   const mode = info.project.name
   const { input, errors } = await startItemFight(page, mode, 0)
+  // Stop at the first wave, independent of where a render frame lands
+  // relative to the simulation's 60 Hz tick.
+  const go = page.locator('.go')
+  await page.clock.runFor(1750)
+  await expect(go).toBeVisible()
   await input({ right: true })
-  await page.clock.runFor(425)
+  for (let i = 0; i < 20 && (await go.isVisible()); i++) await page.clock.runFor(40)
+  await expect(go).toHaveCount(0)
   await input()
   const health = page.getByRole('meter', { name: 'Health' })
   await page.clock.runFor(2000)
@@ -1042,6 +1055,7 @@ test('finish the campaign through the cabinet controls and reopen the earned vau
     expect(sounds).toEqual(expect.arrayContaining(requiredSounds))
   }
   await page.clock.resume()
+  await postRun(page, ['Mel'])
   await checkCvDownload(page, 'en')
   const schedule = page.getByRole('link', { name: 'Schedule 15 minutes' })
   await expect(schedule).toHaveAttribute('href', 'https://calendar.app.google/C7M4Y6x4j3RpTKV76')

@@ -1,3 +1,4 @@
+import { postRun } from './post-run.mjs'
 import { expect, test } from '@playwright/test'
 
 // Use identical names deliberately. The browser exposes each physical port separately.
@@ -191,6 +192,7 @@ async function clearCity(page, dual) {
   await page.clock.resume()
   await button(page, 'Go home').click()
   await expect(page.getByRole('heading', { name: 'CITY SAVED!' })).toBeVisible()
+  await postRun(page, ['Tina', 'Río'])
 }
 
 test('join from the keyboard-only lobby and play together', async ({ page }, info) => {

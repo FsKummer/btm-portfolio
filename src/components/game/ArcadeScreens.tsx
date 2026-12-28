@@ -11,6 +11,7 @@ import { GameCanvas } from './GameCanvas'
 import { ControlDeck } from './ControlDeck'
 import { PadButton } from './PadButton'
 import { Lobby, OnlineRoster, Signal } from './OnlineCoop'
+import { RankingDialog, ScoreButton } from './Ranking'
 import { TeamSetup, TeamRoster } from './LocalCoop'
 import { profileFor, type Seat } from '../../game/systems/team'
 import { Icon } from './Icon'
@@ -59,6 +60,10 @@ export function Marquee({ unlocked }: { unlocked: boolean }) {
           <button data-nav className="text-button" onClick={() => cabinet.dialog('guide')}>
             <Icon name="help" />
             {t.guide}
+          </button>
+          <button data-nav className="rank-launch" onClick={() => cabinet.dialog('ranking')}>
+            <Icon name="trophy" />
+            {t.rank.menu}
           </button>
           {unlocked && (
             <button className="vault-shortcut" data-nav onClick={() => cabinet.vault()}>
@@ -372,6 +377,7 @@ export function Result({ state }: { state: State }) {
             {t.title}
           </button>
         </div>
+        <ScoreButton state={state} />
       </div>
     </section>
   )
@@ -380,6 +386,7 @@ export function Result({ state }: { state: State }) {
 type OverlayProps = { state: State; full: boolean; toggleFull: () => void }
 export function Overlay({ state, full, toggleFull }: OverlayProps) {
   const { t } = useLanguage()
+  if (state.dialog === 'ranking' || state.dialog === 'submit') return <RankingDialog state={state} />
   const lobby = state.dialog === 'online' && state.lobby
   const waiting = state.online?.peerPaused && !state.online.paused
   const help = state.dialog === 'guide'

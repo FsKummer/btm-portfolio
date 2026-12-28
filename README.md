@@ -36,6 +36,14 @@ Either player can pause. The player who paused must resume. If both fighters go 
 
 Share the link only with a trusted friend. Anyone with the link can try to join, and a direct connection can reveal your IP address to the other player. No camera or microphone is used.
 
+## Global ranking
+
+Choose **Global ranking** on the title screen to see the all-time top 100 and your own best place, even outside the top 100. The four difficulties each have separate solo and co-op boards. Local and online pairs compete on the same co-op boards. There are no scheduled resets.
+
+After a knockout, timeout or rescue, choose **Post score** to submit a nonzero result. A win unlocks the portfolio as usual. Type a public nickname of up to ten characters or use the on-screen keys with the D-pad. On one device, enter both names. Online, 2P chooses **Share nickname** first and 1P posts the team score once. Stay connected until both players see the verified result.
+
+The highest score wins. A clear breaks a tie with a defeat, then faster clears win. Clear time uses the seven-minute game clock, including its checkpoint rules. A dash means the team or player did not finish. Each browser keeps anonymous identifiers and remembers the nicknames it entered. Clearing site data or switching browsers loses the link to your personal ranking. The public record remains. Changing a name only updates a record when the new result beats it.
+
 ## Choose your language
 
 Use the globe in the top bar to choose **English**, **Português (Brasil)** or **Español (México)**. With a controller, move left from **Start game** and press the south button. You can also switch languages from the pause menu. The game remembers your choice on this browser and defaults to English.
@@ -133,11 +141,19 @@ npm ci
 npm run dev
 ```
 
-`npm run build` produces the game client in `dist/`. Use `npm run preview` to play the production build locally. Both Vite commands also serve the WebSocket relay. For a second device on your network, run `npm run preview -- --host` and open the network URL on the host device before copying the invitation. A localhost link only works on the same computer.
+`npm run build` produces the game client in `dist/`. Use `npm run preview` to play the production build locally. Both Vite commands also serve the WebSocket relay and the ranking API. For a second device on your network, run `npm run preview -- --host` and open the network URL on the host device before copying the invitation. A localhost link only works on the same computer.
 
-The Vercel project is `fskummers-projects/bitrot-brawl`, using the Vite preset and Node 24. Deploy the project with its `api/` directory to include the fallback relay. A static copy of `dist/` alone supports direct connections only.
+The Vercel project is `fskummers-projects/bitrot-brawl`, using the Vite preset and Node 24. Deploy the project with its `api/` and `server/` directories to include the fallback relay and score verification. A static copy of `dist/` alone supports direct connections only.
 
 Pushing to `main` on GitHub triggers a Vercel production build. A successful build updates the live game.
+
+### Ranking storage
+
+The linked project uses the Free plan of [Upstash for Redis](https://vercel.com/marketplace/upstash/upstash-kv). To enable local rankings, pull the linked development settings into a private, ignored `.env.local` with `vercel env pull .env.local --environment development`. The server uses `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Never expose these as client variables. Development, preview and production have separate key prefixes. For isolated QA, set `BRAWL_RANK_NAMESPACE` on the development or preview server.
+
+Posting sends a compressed record of gameplay inputs, fighters, difficulty, nicknames and anonymous identifiers. The server replays the run at 60 ticks per second and computes the score and clear time. It keeps the best result per browser or pair, a record of each player's best team, and a temporary digest to detect duplicate runs. The replay itself is discarded. Input verification prevents arbitrary score edits. It cannot distinguish a human from a bot playing by the rules. Verification accepts up to 20 minutes of input with checkpoint retries and six submissions per minute per IP address. The game and local high scores work when the service is offline.
+
+Rankings have no expiry. The [free provider's inactivity policy](https://upstash.com/docs/redis/help/faq) can still affect a database that receives no requests for about a month. Watch for provider notices and restore its backup if needed. The automated tests use a disposable local Redis instance for the storage checks when `redis-server` and `redis-cli` are available. Browser tests intercept posts before they reach the public board.
 
 ## Project layout
 
@@ -146,6 +162,8 @@ Pushing to `main` on GitHub triggers a Vercel production build. A successful bui
 | `src/components/game/` | Cabinet, menus, control reference, touch pad, and Phaser host |
 | `src/game/core/` | Combat simulation, timing, encounters, and game bootstrap |
 | `src/game/online/` | Invite protocol, WebRTC connection, relay client and fixed-step input replay |
+| `src/game/ranking/` | Browser identity, ranking requests and input recording |
+| `api/ranking.ts` and `server/` | HTTP handler, replay verification and Redis ranking operations |
 | `api/relay.ts` | Two-player WebSocket relay for Vite and Vercel |
 | `src/game/scenes/` | Asset loading and Phaser rendering |
 | `src/game/data/` | Fighters, enemies, districts, street items, and portfolio data |

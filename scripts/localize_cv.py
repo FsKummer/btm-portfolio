@@ -131,7 +131,7 @@ def build_cv(language, text):
         Paragraph("FELIPE KUMMER", styles["Title"]),
         Paragraph(text["role"], heading),
         Paragraph(
-            'Curitiba, Brasil | <link href="mailto:felipe.s.kummer@gmail.com">felipe.s.kummer@gmail.com</link>',
+            'Joinville, Brasil | <link href="mailto:felipe.s.kummer@gmail.com">felipe.s.kummer@gmail.com</link>',
             normal,
         ),
         Paragraph(

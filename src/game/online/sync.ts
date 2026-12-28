@@ -60,11 +60,12 @@ export class FightSync {
     this.pending.push(move)
   }
 
-  host(run: Combat, seconds: number, sample: () => Controls) {
+  host(run: Combat, seconds: number, sample: () => Controls, localPartner?: () => Controls) {
     this.elapsed += Math.min(0.16, seconds)
     const frames: number[] = []
     if (this.elapsed < tick) return frames
     const first = encode(sample()) * range
+    if (localPartner) this.current = encode(localPartner())
     while (this.elapsed >= tick && run.outcome === 'playing') {
       this.elapsed -= tick
       this.current = this.pending.shift() ?? this.current

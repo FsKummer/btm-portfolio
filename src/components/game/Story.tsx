@@ -3,6 +3,7 @@ import { fighters, portfolio } from '../../game/data/cabinet'
 import { cabinet } from '../../game/store/cabinet'
 import { audio } from '../../game/systems/audio'
 import { useLanguage } from './useLanguage'
+import { ScoreButton } from './Ranking'
 import { Icon } from './Icon'
 import './Story.css'
 
@@ -113,7 +114,7 @@ export function Story({ scene, selected, partner, paused }: StoryProps) {
   )
 }
 
-export function Vault() {
+export function Vault({ state }: { state: ReturnType<typeof cabinet.read> }) {
   const { t, language } = useLanguage()
   const s = t.story
   // Only the first arrival after a win plays the handoff. The title shortcut stays quiet.
@@ -139,6 +140,7 @@ export function Vault() {
             {s.invite}”
           </p>
         </div>
+        <ScoreButton state={state} />
         <a data-nav data-default className="arcade-button primary" href={portfolio.cv[language]} download>
           <Icon name="file" /> {s.download}
         </a>

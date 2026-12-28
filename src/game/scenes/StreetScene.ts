@@ -99,20 +99,10 @@ export class StreetScene extends Phaser.Scene {
     const run = cabinet.run
     const { screen, dialog, hud, partnerHud, online } = cabinet.read()
     if (!run || screen !== 'play' || dialog) return
-    let dt = Math.min(0.16, ms / 1000)
+    const dt = Math.min(0.16, ms / 1000)
     this.elapsed += dt
     this.hudTick -= dt
-    if (online) {
-      cabinet.onlineStep(dt, () => controls.sample())
-    } else {
-      const input = controls.sample(0)
-      const partner = run.players[1] && controls.sample(1)
-      while (dt > 0.00001) {
-        const slice = Math.min(dt, 1 / 60)
-        run.step(slice, input, partner)
-        dt -= slice
-      }
-    }
+    cabinet.step(dt, () => controls.sample(0), () => controls.sample(1))
     const effects = run.drainEffects()
     for (const h of run.players) {
       if (online && h.slot !== online.seat) continue
