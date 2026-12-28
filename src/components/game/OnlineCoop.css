@@ -1,0 +1,178 @@
+.marquee .online-start {
+  background: #241939f5;
+  color: #e4baff;
+  border-color: #9364b8;
+  box-shadow:
+    inset 0 -2px #4a305f,
+    0 3px #140d1b;
+}
+.marquee .online-start:hover {
+  background: #432862;
+  color: white;
+}
+.title-links,
+.title-links button,
+.lobby-seats,
+.lobby-seats span,
+.link-status {
+  display: flex;
+  align-items: center;
+}
+.title-links {
+  gap: 20px;
+  margin-top: 14px;
+}
+.title-links button {
+  gap: 8px;
+  margin: 0;
+  text-shadow: 0 2px 3px #0d0813;
+}
+.title-links .text-button {
+  color: var(--paper);
+}
+.title-links button:hover {
+  color: white;
+}
+.dialog.online-lobby {
+  border-top-color: #c78bff;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.link-status,
+.wait-partner {
+  color: var(--gold);
+  gap: 12px;
+}
+.lobby-seats {
+  margin: 20px 0;
+  background: #15121d;
+  padding: 16px;
+  gap: 12px;
+  border-block: 1px solid #44364d;
+  font-size: 13px;
+}
+.lobby-seats span {
+  color: var(--seat);
+  gap: 9px;
+}
+.lobby-seats b {
+  font: 12px var(--pixel);
+}
+.lobby-seats svg {
+  margin-inline: auto;
+  color: #c78bff;
+  flex-shrink: 0;
+}
+.invite-url {
+  border-radius: 0;
+  padding: 12px;
+  margin-top: 14px;
+  width: 100%;
+  font:
+    13px 'IBM Plex Mono',
+    monospace;
+  color: #e4baff;
+  background: #131018;
+  border: 1px solid #705289;
+  outline-color: var(--gold);
+}
+.dialog .link-note {
+  color: #b8adbf;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 20px;
+}
+.online-roster .seat-pick {
+  gap: 12px;
+  align-items: center;
+  padding: 9px 14px;
+  font: 10px var(--pixel);
+  text-transform: uppercase;
+}
+.online-roster .seat-pick[data-ready='true'] {
+  background: #142725;
+}
+.online-roster .seat-pick span {
+  color: var(--paper);
+}
+.online-roster small {
+  display: block;
+  color: var(--seat);
+  font:
+    12px/1.25 'IBM Plex Mono',
+    monospace;
+  text-transform: none;
+  margin-top: 5px;
+}
+.online .difficulty-options button:disabled {
+  cursor: default;
+}
+.dialog .arcade-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+@media (max-width: 1100px) {
+  .marquee .menu-actions .arcade-button {
+    padding-inline: 10px;
+    font-size: 8px;
+  }
+}
+@media (max-width: 720px) {
+  .online-roster .seat-pick {
+    padding: 7px;
+    font-size: 8px;
+    gap: 7px;
+  }
+  .online-roster small {
+    font-size: 10px;
+  }
+  .lobby-seats {
+    padding: 10px;
+    font-size: 11px;
+    gap: 7px;
+  }
+  .lobby-seats b {
+    font-size: 10px;
+  }
+  .title-links {
+    gap: 14px;
+  }
+  .title-links button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .machine .marquee .menu-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .marquee .menu-actions .primary {
+    grid-column: 1 / -1;
+  }
+  .marquee .menu-actions .arcade-button {
+    padding-inline: 4px;
+    gap: 6px;
+  }
+  .title-links {
+    justify-content: center;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 740px) {
+  .machine.touch-capable .marquee-content {
+    width: 81%;
+  }
+  .machine.touch-capable .marquee h1 {
+    width: min(36vw, 58svh);
+  }
+  .machine.touch-capable .marquee .menu-actions {
+    gap: 6px;
+  }
+  .machine.touch-capable .marquee .arcade-button {
+    font-size: 7px;
+    padding-inline: 7px;
+  }
+  .machine.touch-capable .title-links {
+    margin-top: 7px;
+  }
+}

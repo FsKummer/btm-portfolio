@@ -46,6 +46,7 @@ function navigate(intent: Intent, seat: Seat = 0) {
       : undefined
   const main = targets.find((el) => el.hasAttribute('data-default')) ?? targets[0]
   if (state.screen === 'select' && !state.dialog && intent !== 'confirm') {
+    if (state.online) seat = state.online.seat
     if (intent === 'left' || intent === 'right')
       cabinet.pick((seat ? state.partner : state.selected) + (intent === 'right' ? 1 : -1), seat)
     else {
@@ -81,6 +82,19 @@ function App() {
   const previous = useRef('')
   useEffect(() => controls.attach(navigate), [])
   useEffect(() => {
+    cabinet.invitation()
+    const leave = () => {
+      const { online, lobby } = cabinet.read()
+      if (online || lobby) cabinet.title()
+    }
+    window.addEventListener('hashchange', cabinet.invitation)
+    window.addEventListener('pagehide', leave)
+    return () => {
+      window.removeEventListener('hashchange', cabinet.invitation)
+      window.removeEventListener('pagehide', leave)
+    }
+  }, [])
+  useEffect(() => {
     const onChange = () => setFull(Boolean(document.fullscreenElement))
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
@@ -98,13 +112,14 @@ function App() {
     window.addEventListener('keydown', exit, true)
     return () => window.removeEventListener('keydown', exit, true)
   }, [full])
+  const connecting = state.lobby?.connecting
   const waitingForPad = state.dialog === 'team' && state.team?.includes(null)
   useLayoutEffect(() => {
     const key =
       state.screen +
       '/' +
       (state.dialog ?? '') +
-      (state.dialog === 'controls' ? state.editorSeat : waitingForPad ? 'pending' : '')
+      (state.dialog === 'controls' ? state.editorSeat : waitingForPad || connecting ? 'pending' : '')
     if (key === previous.current) return
     controls.clear()
     if (state.dialog) {
@@ -134,7 +149,7 @@ function App() {
       window.scrollTo(0, 0)
     }
     previous.current = key
-  }, [state.screen, state.dialog, state.editorSeat, waitingForPad])
+  }, [state.screen, state.dialog, state.editorSeat, waitingForPad, connecting])
   async function fullscreen() {
     if (document.fullscreenElement) {
       await document.exitFullscreen()
@@ -150,6 +165,7 @@ function App() {
     }
   }
   const playing = state.screen === 'play'
+  const coop = state.team || state.online
   const status = state.screen === 'play' ? t.districts[state.hud.stage] : t[state.screen]
   return (
     <LanguageContext value={state.language}>
@@ -158,7 +174,8 @@ function App() {
           'machine' +
           (touchCapable ? ' touch-capable' : '') +
           (playing ? ' in-game' : '') +
-          (state.team ? ' coop' : '') +
+          (coop ? ' coop' : '') +
+          (state.online ? ' online' : '') +
           (full ? ' immersive' : '') +
           (state.device === 'touch' ? ' using-touch' : '')
         }
@@ -210,7 +227,7 @@ function App() {
               <div className="scoreboard">
                 <div className="scores">
                   <span className="score">
-                    <b>{state.team ? t.coop.score.toUpperCase() : '1UP'}</b>
+                    <b>{coop ? t.coop.score.toUpperCase() : '1UP'}</b>
                     <strong>{scoreText(state.hud.score)}</strong>
                   </span>
                   <span className="score high">
@@ -231,7 +248,7 @@ function App() {
                   <Story
                     scene={state.screen}
                     selected={state.selected}
-                    partner={state.team ? state.partner : undefined}
+                    partner={coop ? state.partner : undefined}
                     paused={state.dialog !== null}
                   />
                 ) : state.screen === 'vault' ? (
@@ -251,11 +268,13 @@ function App() {
                 </span>
                 <span className="vent" aria-hidden="true" />
                 <span>
-                  {state.team ? t.coop.players : t.player} <em>/</em> {t.run}
+                  {coop ? t.coop.players : t.player} <em>/</em> {t.run}
                 </span>
               </div>
             </div>
-            {playing && !state.team && <TouchPad armed={!!state.hud.weapon} />}
+            {playing && !state.team && (
+              <TouchPad armed={!!(state.online?.seat ? state.partnerHud : state.hud)?.weapon} />
+            )}
             <div className="reference">
               <ControlDeck key={state.team ? 'team' : state.device} state={state} />
             </div>

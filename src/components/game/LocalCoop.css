@@ -330,10 +330,10 @@
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
-  .coop.touch-capable.in-game:not(.immersive) .cabinet-page {
+  .coop:not(.online).touch-capable.in-game:not(.immersive) .cabinet-page {
     grid-template-rows: minmax(0, 1fr);
   }
-  .coop.touch-capable.in-game:not(.immersive) .cabinet {
+  .coop:not(.online).touch-capable.in-game:not(.immersive) .cabinet {
     width: min(100vw, 200svh);
   }
   .coop .roster-actions {

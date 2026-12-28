@@ -10,6 +10,9 @@ export const VIEW_H = 320
 export const MAX_VIEW_HEIGHT = (VIEW_W * 3) / 4
 export const LANE_TOP = 218
 export const LANE_BOTTOM = 302
+// Evaluate the same operations on every browser. Math.hypot implementations can
+// round differently, which matters when replaying a whole fight from its inputs.
+const magnitude = (x: number, y: number) => Math.sqrt(x * x + y * y)
 const LANE_Y_SCALE = 0.82
 const ENEMY_LANE_SCALE = 0.78
 const ENTRY_X = 78
@@ -468,7 +471,7 @@ export class Hero {
       }
     }
 
-    const length = Math.max(1, Math.hypot(input.x, input.y))
+    const length = Math.max(1, magnitude(input.x, input.y))
     const pace = this.fighter.pace * (this.swingTime > 0 ? 0.76 : 1)
     const left = this.arena.gate ? this.camera + 16 : districtStarts[this.arena.stage] + 14
     const right = this.arena.gate
@@ -480,7 +483,7 @@ export class Hero {
     const travelX = nextX - this.player.x
     this.leadX = clamp((travelX / dt) * this.arena.tuning.lead, -32, 32)
     this.leadY = clamp(((nextY - this.player.y) / dt) * this.arena.tuning.lead, -16, 16)
-    const distance = Math.hypot(travelX, (nextY - this.player.y) / LANE_Y_SCALE)
+    const distance = magnitude(travelX, (nextY - this.player.y) / LANE_Y_SCALE)
     const lastWalk = this.walkDistance
     this.walkDistance = distance > 0 && this.jumpTime === 0 ? this.walkDistance + distance : 0
     this.player.x = nextX
@@ -1238,7 +1241,7 @@ export class Combat {
     const clearance = (x: number) => {
       const heroGap = Math.min(...this.players.map((h) => Math.abs(h.player.x - x))) - 84
       if (heroGap < 0) return -Infinity
-      return Math.min(heroGap, ...this.foes.map((f) => Math.hypot(f.x - x, f.y - y) - 48))
+      return Math.min(heroGap, ...this.foes.map((f) => magnitude(f.x - x, f.y - y) - 48))
     }
     let best = preferred
     let space = clearance(best)
@@ -1354,7 +1357,7 @@ export class Combat {
       for (const h of this.players) {
         const dx = (h.player.x - foe.x) / SLAM_RADIUS.x
         const dy = (h.player.y - foe.y) / SLAM_RADIUS.y
-        if (Math.hypot(dx, dy) < 1)
+        if (magnitude(dx, dy) < 1)
           h.hurtPlayer(enemies[foe.kind].damage + 4, Math.sign(dx) || foe.face, true)
       }
     } else {
@@ -1396,7 +1399,7 @@ export class Combat {
           continue
         const dx = item.x - foe.x
         const dy = item.y - foe.y
-        const d = Math.hypot(dx, dy / ENEMY_LANE_SCALE)
+        const d = magnitude(dx, dy / ENEMY_LANE_SCALE)
         if (d >= distance) continue
         // Don't run through a standing opponent to fetch something on the far side.
         if (
@@ -1452,7 +1455,7 @@ export class Combat {
     // Split a nearby crew between fighters, but take a much closer opening and ignore KOs.
     const cost = (h: Hero) => {
       if (!h.player.hp) return Infinity
-      const distance = Math.hypot(h.player.x - foe.x, (h.player.y - foe.y) / ENEMY_LANE_SCALE)
+      const distance = magnitude(h.player.x - foe.x, (h.player.y - foe.y) / ENEMY_LANE_SCALE)
       return distance + (h.knockedDown ? 140 : 0) + (foe.id % 2 === h.slot ? 0 : 82)
     }
     return cost(this.players[0]) <= cost(this.players[1]) ? this.players[0] : this.players[1]
@@ -1601,7 +1604,7 @@ export class Combat {
   private walkEnemy(foe: Enemy, dx: number, dy: number, step: number) {
     const vx = clamp(dx, -step, step)
     const vy = clamp(dy, -step * ENEMY_LANE_SCALE, step * ENEMY_LANE_SCALE)
-    const travel = Math.hypot(vx, vy / ENEMY_LANE_SCALE)
+    const travel = magnitude(vx, vy / ENEMY_LANE_SCALE)
     foe.walkDistance = travel > 0.01 ? foe.walkDistance + travel : 0
     foe.x += vx
     foe.y += vy

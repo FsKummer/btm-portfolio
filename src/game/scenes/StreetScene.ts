@@ -97,22 +97,27 @@ export class StreetScene extends Phaser.Scene {
 
   update(now: number, ms: number) {
     const run = cabinet.run
-    const { screen, dialog, hud, partnerHud } = cabinet.read()
+    const { screen, dialog, hud, partnerHud, online } = cabinet.read()
     if (!run || screen !== 'play' || dialog) return
     let dt = Math.min(0.16, ms / 1000)
-    const input = controls.sample(0)
-    const partner = run.players[1] && controls.sample(1)
     this.elapsed += dt
     this.hudTick -= dt
-    while (dt > 0.00001) {
-      const slice = Math.min(dt, 1 / 60)
-      run.step(slice, input, partner)
-      dt -= slice
+    if (online) {
+      cabinet.onlineStep(dt, () => controls.sample())
+    } else {
+      const input = controls.sample(0)
+      const partner = run.players[1] && controls.sample(1)
+      while (dt > 0.00001) {
+        const slice = Math.min(dt, 1 / 60)
+        run.step(slice, input, partner)
+        dt -= slice
+      }
     }
     const effects = run.drainEffects()
     for (const h of run.players) {
+      if (online && h.slot !== online.seat) continue
       const own = effects.filter((e) => e.slot === h.slot)
-      controls.haptics[h.slot].update(now, own, h.fighter.id)
+      controls.haptics[online ? 0 : h.slot].update(now, own, h.fighter.id)
     }
     for (const e of effects) {
       const targets = effects.reduce((n, hit) => n + Number(hit.type === 'hit' && hit.slot === e.slot), 0)

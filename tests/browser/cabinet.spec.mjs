@@ -214,10 +214,10 @@ test('custom controls persist through reload, pause, pickup and throwing', async
   await page.goto('/')
   if (gamepad) {
     // Open and arm the strike slot without using the mouse. The opening press must be ignored.
-    await padPress(page, 15)
-    await padPress(page, 15)
-    await padPress(page, 15)
-    await expect(button('Customize controls')).toBeFocused()
+    for (const item of ['Local co-op', 'Online co-op', 'How to play', 'Customize controls']) {
+      await padPress(page, 15)
+      await expect(button(item)).toBeFocused()
+    }
     await padPress(page, 0)
     await expect(slot('strike')).toBeFocused()
     await padPress(page, 0)

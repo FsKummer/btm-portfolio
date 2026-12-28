@@ -24,6 +24,18 @@ The team shares seven minutes and one score. Clear a wave to bring a fallen team
 
 Either player can pause to change controls or open **Player devices**. Disconnecting a controller pauses the game. Reconnect it or assign another available device, then choose **Resume**.
 
+## Online co-op
+
+1. On the title screen, choose **Online co-op**. You’re **1P**. Use **Copy invite link** or **Share** and send the link to one friend. Keep the game open.
+2. Your friend opens the link, chooses a language and selects **Join game** as **2P**. The first friend to join gets the seat. Closing the room expires the invite.
+3. Each player can watch or skip the intro at their own pace. Choose your fighter on your own screen. **1P** sets the difficulty. Both players choose **Ready up**. The clock starts once both games have loaded.
+
+You can each use a keyboard, controller or touch controls. Each browser keeps its own bindings, language, volume setting and portfolio unlock. Online play uses the same enemy counts, boss bonuses, team score and revivals as local co-op.
+
+Either player can pause. The player who paused must resume. If both fighters go down, **1P** can continue from the checkpoint for both players. A connection interruption pauses play. If the connection drops completely, start a new room and send a fresh invitation.
+
+Share the link only with a trusted friend. Anyone with the link can try to join, and a direct connection can reveal your IP address to the other player. No camera or microphone is used.
+
 ## Choose your language
 
 Use the globe in the top bar to choose **English**, **Português (Brasil)** or **Español (México)**. With a controller, move left from **Start game** and press the south button. You can also switch languages from the pause menu. The game remembers your choice on this browser and defaults to English.
@@ -121,7 +133,9 @@ npm ci
 npm run dev
 ```
 
-`npm run build` produces the static site in `dist/`. Use `npm run preview` to play the production build locally. The Vercel project is `fskummers-projects/bitrot-brawl`, using the Vite preset and Node 24.
+`npm run build` produces the game client in `dist/`. Use `npm run preview` to play the production build locally. Both Vite commands also serve the WebSocket relay. For a second device on your network, run `npm run preview -- --host` and open the network URL on the host device before copying the invitation. A localhost link only works on the same computer.
+
+The Vercel project is `fskummers-projects/bitrot-brawl`, using the Vite preset and Node 24. Deploy the project with its `api/` directory to include the fallback relay. A static copy of `dist/` alone supports direct connections only.
 
 Pushing to `main` on GitHub triggers a Vercel production build. A successful build updates the live game.
 
@@ -131,6 +145,8 @@ Pushing to `main` on GitHub triggers a Vercel production build. A successful bui
 | --- | --- |
 | `src/components/game/` | Cabinet, menus, control reference, touch pad, and Phaser host |
 | `src/game/core/` | Combat simulation, timing, encounters, and game bootstrap |
+| `src/game/online/` | Invite protocol, WebRTC connection, relay client and fixed-step input replay |
+| `api/relay.ts` | Two-player WebSocket relay for Vite and Vercel |
 | `src/game/scenes/` | Asset loading and Phaser rendering |
 | `src/game/data/` | Fighters, enemies, districts, street items, and portfolio data |
 | `src/game/store/` | Cabinet state, unlock, and preferences |
@@ -140,6 +156,12 @@ Pushing to `main` on GitHub triggers a Vercel production build. A successful bui
 | `scripts/` | Original score, artwork prompts, and guest sprite atlas builder |
 
 The title screen loads first. Phaser and the combat assets load when the player enters the streets. Fonts, music, and illustrations are served with the game.
+
+### Online connections
+
+Hosting or joining loads PeerJS on demand. [PeerServer Cloud](https://peerjs.com/server/cloud) introduces the browsers. Each invitation carries a random 128-bit room ID in the URL fragment. The host advances combat at 60 ticks per second and sends the exact input pair used for each tick. Both devices render the fight locally.
+
+If WebRTC cannot establish a direct channel, the two browsers try `/api/relay` over WebSockets. The relay pairs sockets using both players’ random IDs. It keeps no campaign history. Browsers retain a short message history to replay missed inputs if a relay socket restarts. [Vercel Functions](https://vercel.com/docs/functions/websockets) can route the players to different instances, so the browsers retry pairing for a limited time. If the signaling service is unavailable, new rooms cannot connect.
 
 ## Art and music
 
@@ -186,5 +208,7 @@ npm run build
 npx playwright install chromium
 npm run test:browser
 ```
+
+The online tests run two isolated browsers with a local stand-in for signaling. They exercise real WebRTC connections, a blocked direct connection, relay reconnection, the two-player limit and the loading barrier. Run `BRAWL_LIVE_SIGNAL=1 npm run test:browser -- tests/browser/online.spec.mjs` to use PeerServer Cloud.
 
 Simulation tests clear each difficulty with each fighter and check flanking, attack timing, dodges, counters, disarming rivals, interrupted pickups, healing, throws and weapon wear. The browser tests play all four districts on Normal using keyboard events, simultaneous touch contacts and an emulated standard controller. Co-op tests play through the rescue with both device combinations and check individual remaps, vibration, disconnections and returning to solo play. The tests also check language selection and persistence, switching languages during a cutscene and a paused fight, all eight localized special shouts, the voiced opening, reduced motion, skipping, weapon pickups and throws, difficulty persistence, pause, retry and both bosses. They compare the downloaded résumés in all three languages with the PDF files and check contact and booking links and reopening the vault after a reload. Set `BRAWL_TEST_URL` to exercise an existing deployment.

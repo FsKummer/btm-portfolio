@@ -10,6 +10,7 @@ import { ControlEditor, CustomizeButton } from './ControlEditor'
 import { GameCanvas } from './GameCanvas'
 import { ControlDeck } from './ControlDeck'
 import { PadButton } from './PadButton'
+import { Lobby, OnlineRoster, Signal } from './OnlineCoop'
 import { TeamSetup, TeamRoster } from './LocalCoop'
 import { profileFor, type Seat } from '../../game/systems/team'
 import { Icon } from './Icon'
@@ -50,16 +51,21 @@ export function Marquee({ unlocked }: { unlocked: boolean }) {
           <button data-nav className="arcade-button coop-start" onClick={() => cabinet.setup()}>
             <Icon name="gamepad" /> {t.coop.title}
           </button>
-          <button data-nav className="arcade-button secondary" onClick={() => cabinet.dialog('guide')}>
+          <button data-nav className="arcade-button online-start" onClick={() => cabinet.connect()}>
+            <Signal /> {t.online.title}
+          </button>
+        </div>
+        <div className="title-links">
+          <button data-nav className="text-button" onClick={() => cabinet.dialog('guide')}>
             <Icon name="help" />
             {t.guide}
           </button>
+          {unlocked && (
+            <button className="vault-shortcut" data-nav onClick={() => cabinet.vault()}>
+              <Icon name="file" /> {t.openVault} <span aria-hidden="true">→</span>
+            </button>
+          )}
         </div>
-        {unlocked && (
-          <button className="vault-shortcut" data-nav onClick={() => cabinet.vault()}>
-            <Icon name="file" /> {t.openVault} <span aria-hidden="true">→</span>
-          </button>
-        )}
       </div>
       <div className="boss-caption">
         <Icon name="skull" />
@@ -72,8 +78,10 @@ export function Marquee({ unlocked }: { unlocked: boolean }) {
 export function Roster({ state }: { state: State }) {
   const { t } = useLanguage()
   const selected = fighters[state.selected]
-  const seat = state.team ? state.selecting : 0
-  const picked = (i: number) => i === state.selected || (state.team && i === state.partner)
+  const { online } = state
+  const coop = state.team || online
+  const seat = coop ? state.selecting : 0
+  const picked = (i: number) => i === state.selected || (coop && i === state.partner)
 
   return (
     <section className="stage-view roster">
@@ -83,11 +91,11 @@ export function Roster({ state }: { state: State }) {
           {t.select}
           {state.device !== 'touch' && (
             <span className="roster-keys">
-              ◀ ▶ {t.fighter} &nbsp; ▲ ▼ {t.difficulty}
+              ◀ ▶ {t.fighter} &nbsp; {online?.seat === 1 ? t.online.hostPicks : '▲ ▼ ' + t.difficulty}
             </span>
           )}
         </div>
-        <h1>{(state.team ? t.coop.choose : t.choose).toUpperCase()}</h1>
+        <h1>{(coop ? t.coop.choose : t.choose).toUpperCase()}</h1>
         <div className="fighters" role="group" aria-label={t.choose}>
           {fighters.map((f, i) => (
             <button
@@ -99,7 +107,7 @@ export function Roster({ state }: { state: State }) {
               style={{ '--accent': f.color } as CSSProperties}
               onClick={() => cabinet.pick(i, seat)}
             >
-              {state.team && picked(i) ? (
+              {coop && picked(i) ? (
                 <span className="team-tags">
                   {i === state.selected && <b data-seat="0">1P</b>}
                   {i === state.partner && <b data-seat="1">2P</b>}
@@ -120,8 +128,8 @@ export function Roster({ state }: { state: State }) {
             <span id="difficulty-label">{t.difficulty}</span>
             <span aria-live="polite">
               <span className="sr-only">{t.levels[state.difficulty]} · </span>
-              {enemyCount(state.difficulty, state.team ? 'coop' : 'solo')} {t.foes}
-              {state.team && (
+              {enemyCount(state.difficulty, coop ? 'coop' : 'solo')} {t.foes}
+              {coop && (
                 <span className="boss-bonus">
                   {' · '}
                   {t.coop.bossHp} +{rules[state.difficulty].coop.bossHpBonus}%
@@ -134,6 +142,7 @@ export function Roster({ state }: { state: State }) {
             {difficulties.map((level, i) => (
               <button
                 key={level}
+                disabled={online?.seat === 1}
                 aria-pressed={level === state.difficulty}
                 onClick={() => cabinet.setDifficulty(level)}
               >
@@ -148,7 +157,9 @@ export function Roster({ state }: { state: State }) {
           </div>
         </div>
         <div className="roster-actions">
-          {state.team ? (
+          {online ? (
+            <OnlineRoster state={state} />
+          ) : state.team ? (
             <TeamRoster state={state} />
           ) : (
             <div className="fighter-stats" aria-live="polite">
@@ -164,10 +175,22 @@ export function Roster({ state }: { state: State }) {
               </span>
             </div>
           )}
-          <button data-nav data-default className="arcade-button primary" onClick={() => cabinet.play()}>
-            <Icon name="play" />
-            {state.team?.includes(null) ? t.coop.devices : t.fight}
-          </button>
+          {online ? (
+            <button
+              data-nav
+              data-default
+              className={'arcade-button ' + (online.ready ? 'secondary' : 'primary')}
+              onClick={() => cabinet.toggleReady()}
+            >
+              <Icon name={online.ready ? 'close' : 'play'} />
+              {online.ready ? t.online.cancel : t.online.lock}
+            </button>
+          ) : (
+            <button data-nav data-default className="arcade-button primary" onClick={() => cabinet.play()}>
+              <Icon name="play" />
+              {state.team?.includes(null) ? t.coop.devices : t.fight}
+            </button>
+          )}
         </div>
       </div>
       <button data-nav className="back-link" onClick={() => cabinet.title()}>
@@ -182,7 +205,9 @@ function FighterHud({ state, seat }: { state: State; seat: Seat }) {
   const h = seat ? state.partnerHud : state.hud
   if (!h) return null
   const f = fighters[seat ? state.partner : state.selected]
-  const { device, padLayout, bindings } = profileFor(state, seat)
+  const local = !state.online || state.online.seat === seat
+  const coop = state.team || state.online
+  const { device, padLayout, bindings } = profileFor(state, state.online ? 0 : seat)
   const pad = device === 'gamepad' ? padLayout : null
   return (
     <div className="player-status" data-seat={seat}>
@@ -203,7 +228,7 @@ function FighterHud({ state, seat }: { state: State; seat: Seat }) {
         <span
           className="health-bar"
           role="meter"
-          aria-label={state.team ? seat + 1 + 'P · ' + f.name + ' · ' + t.health : t.health}
+          aria-label={coop ? seat + 1 + 'P · ' + f.name + ' · ' + t.health : t.health}
           aria-valuemin={0}
           aria-valuemax={h.maxHp}
           aria-valuenow={h.hp}
@@ -217,16 +242,16 @@ function FighterHud({ state, seat }: { state: State; seat: Seat }) {
           </i>
           {h.special === 0 ? t.ready : Math.ceil(h.special) + 's'}
         </span>
-        {!h.hp && state.team && <span className="ko-label">{t.coop.down}</span>}
-        {h.weapon && device !== 'touch' && !(state.team && h.pickup) && (
+        {!h.hp && coop && <span className="ko-label">{t.coop.down}</span>}
+        {local && h.weapon && device !== 'touch' && !(coop && h.pickup) && (
           <span className="throw-hint">
             <b>{pad ? <PadButton value={pad.throw} /> : keyLabel(bindings.keyboard.throw)}</b> {t.throw}
           </span>
         )}
       </div>
-      {h.pickup && (
+      {local && h.pickup && (
         <div className="pickup-hint">
-          {state.team && <strong>{seat + 1}P </strong>}
+          {coop && <strong>{seat + 1}P </strong>}
           <b>
             {pad ? (
               <PadButton value={pad.strike} />
@@ -258,10 +283,10 @@ export function Arena({ state }: { state: State }) {
         <link rel="prefetch" as="image" href="/assets/story/rescue.webp" />
       )}
       <GameCanvas />
-      {state.ready ? (
+      {state.ready && (!state.online || state.online.peerLoaded) ? (
         <>
           <FighterHud state={state} seat={0} />
-          {state.team && <FighterHud state={state} seat={1} />}
+          {(state.team || state.online) && <FighterHud state={state} seat={1} />}
           <div className="time-hud">
             <Icon name="clock" />
             {timeText(h.seconds)}
@@ -304,7 +329,7 @@ export function Arena({ state }: { state: State }) {
       ) : (
         <div className="loading">
           <Icon name="cabinet" />
-          <b>{state.loadError ? t.failed : t.loading}</b>
+          <b>{state.loadError ? t.failed : state.ready ? t.online.loading : t.loading}</b>
           {state.loadError && (
             <button data-nav data-default className="arcade-button secondary" onClick={() => cabinet.title()}>
               {t.back}
@@ -325,7 +350,7 @@ export function Result({ state }: { state: State }) {
           <Icon name="skull" />
         </span>
         <div className="small-line">
-          {state.hud.seconds === 0 ? t.timeUp : state.team ? t.coop.teamDown : t.down}
+          {state.hud.seconds === 0 ? t.timeUp : state.team || state.online ? t.coop.teamDown : t.down}
         </div>
         <h1>{t.continueTitle}</h1>
         <p>
@@ -335,10 +360,14 @@ export function Result({ state }: { state: State }) {
           {state.hud.seconds === 0 ? t.fresh : t.retry}
         </p>
         <div className="menu-actions">
-          <button data-nav data-default className="arcade-button primary" onClick={() => cabinet.retry()}>
-            <Icon name="play" />
-            {state.hud.seconds === 0 ? t.restart : t.continue}
-          </button>
+          {state.online?.seat === 1 ? (
+            <p role="status">{t.online.retry}</p>
+          ) : (
+            <button data-nav data-default className="arcade-button primary" onClick={() => cabinet.retry()}>
+              <Icon name="play" />
+              {state.hud.seconds === 0 ? t.restart : t.continue}
+            </button>
+          )}
           <button data-nav className="arcade-button secondary" onClick={() => cabinet.title()}>
             {t.title}
           </button>
@@ -351,6 +380,8 @@ export function Result({ state }: { state: State }) {
 type OverlayProps = { state: State; full: boolean; toggleFull: () => void }
 export function Overlay({ state, full, toggleFull }: OverlayProps) {
   const { t } = useLanguage()
+  const lobby = state.dialog === 'online' && state.lobby
+  const waiting = state.online?.peerPaused && !state.online.paused
   const help = state.dialog === 'guide'
   const editing = state.dialog === 'controls'
   const pairing = state.dialog === 'team'
@@ -361,7 +392,18 @@ export function Overlay({ state, full, toggleFull }: OverlayProps) {
         aria-modal="true"
         role="dialog"
         aria-labelledby="dialog-heading"
-        className={'dialog ' + (help ? 'manual' : pairing ? 'team-setup' : editing ? 'control-editor' : '')}
+        className={
+          'dialog ' +
+          (lobby
+            ? 'online-lobby'
+            : help
+              ? 'manual'
+              : pairing
+                ? 'team-setup'
+                : editing
+                  ? 'control-editor'
+                  : '')
+        }
       >
         <button data-nav className="close" aria-label={t.close} onClick={() => cabinet.closeDialog()}>
           <Icon name="close" />
@@ -371,17 +413,21 @@ export function Overlay({ state, full, toggleFull }: OverlayProps) {
           Bitrot Brawl
         </div>
         <h2 id="dialog-heading" tabIndex={-1}>
-          {pairing
-            ? t.coop.title.toUpperCase()
-            : editing
-              ? t.controls.customize.toUpperCase()
-              : choosingLanguage
-                ? t.chooseLanguage.toUpperCase()
-                : help
-                  ? t.guide.toUpperCase()
-                  : t.paused}
+          {lobby
+            ? t.online.title.toUpperCase()
+            : pairing
+              ? t.coop.title.toUpperCase()
+              : editing
+                ? t.controls.customize.toUpperCase()
+                : choosingLanguage
+                  ? t.chooseLanguage.toUpperCase()
+                  : help
+                    ? t.guide.toUpperCase()
+                    : t.paused}
         </h2>
-        {pairing ? (
+        {lobby ? (
+          <Lobby lobby={lobby} />
+        ) : pairing ? (
           <TeamSetup state={state} />
         ) : editing ? (
           <ControlEditor key={state.editorSeat} state={state} />
@@ -407,6 +453,11 @@ export function Overlay({ state, full, toggleFull }: OverlayProps) {
               {t.district} 0{state.hud.stage + 1} · {t.districts[state.hud.stage]} ·{' '}
               <b className="mode">{t.levels[state.difficulty]}</b>
             </p>
+            {(state.online?.stalled || waiting) && (
+              <p role="status" className="wait-partner">
+                {state.online?.stalled ? t.online.stalled : t.online.paused}
+              </p>
+            )}
             {state.team?.includes(null) && (
               <p role="alert" className="missing">
                 {t.coop.missing}
@@ -417,6 +468,7 @@ export function Overlay({ state, full, toggleFull }: OverlayProps) {
                 data-nav
                 data-default
                 className="arcade-button primary"
+                disabled={state.online?.stalled || waiting}
                 onClick={() => (state.team?.includes(null) ? cabinet.setup() : cabinet.dialog(null))}
               >
                 <Icon name="play" />
