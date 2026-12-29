@@ -1,6 +1,6 @@
 # Bitrot Brawl
 
-**[Play the arcade game](https://bitrot-brawl.vercel.app)**
+**[Play the arcade game](https://brawl.fkummer.dev/)**
 
 ![The Bitrot Brawl arcade cabinet, with Captain Crashtooth looming over Neon Harbor](docs/cabinet.webp)
 
@@ -146,6 +146,8 @@ npm run dev
 The Vercel project is `fskummers-projects/bitrot-brawl`, using the Vite preset and Node 24. Deploy the project with its `api/` and `server/` directories to include the fallback relay and score verification. A static copy of `dist/` alone supports direct connections only.
 
 Pushing to `main` on GitHub triggers a Vercel production build. A successful build updates the live game.
+
+Production builds use [Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart) for page views. The game strips query strings and fragments (including private co-op invites) from the URL sent to Analytics. Local development skips the script.
 
 ### Ranking storage
 
